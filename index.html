@@ -533,7 +533,7 @@ MC
     <p style="color:var(--text-dim);font-size:12px;margin-bottom:12px;">変更は自動でこのブラウザに保存されます。他の人・別の端末と同じ設定を使うときは「設定ファイルを書き出し」→相手が「読み込み」。グループ名・ロゴ・マイク画像・初期値は上の「⚙ グループ設定」で変更できます。</p>
     <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
       <button class="btn" id="dbAddSongBtn">＋ 曲を追加</button>
-      <button class="btn secondary" id="dbBulkBtn">📋 曲リストを貼り付けて追加</button>
+      <button class="btn secondary" id="dbBulkBtn">📋 曲をまとめて追加</button>
       <button class="btn secondary" id="dbSaveBtn">💾 保存</button>
       <button class="btn secondary" id="dbExportJsonBtn">⬇ 設定ファイルを書き出し</button>
       <button class="btn secondary" id="dbImportJsonBtn">⬆ 設定ファイルを読み込み</button>
@@ -571,7 +571,7 @@ MC
     <p class="hint">必要事項を入れて「保存して反映」を押すと、このブラウザに保存されてすぐセトリビルダーに反映されます。あとからいつでも「⚙ グループ設定」で変更できます。</p>
     <div class="mgrid">
       <label>グループ名 <b style="color:var(--accent)">*</b>
-        <input id="sGroupName" type="text" placeholder="例）○○○○">
+        <input id="sGroupName" type="text">
       </label>
       <label>テーマカラー
         <input id="sAccent" type="color" value="#ff4f8b" style="height:36px;padding:2px;">
@@ -601,21 +601,25 @@ MC
         <div id="sMicPreview" style="margin-top:6px;"></div>
       </div>
     </div>
-    <label class="mblock">楽曲リスト（1行に1曲・スプレッドシートからそのまま貼り付けOK）
-      <textarea id="sSongs" style="min-height:150px;font-family:ui-monospace,Menlo,monospace;font-size:12px;" placeholder="曲名[Tab]尺[Tab]頻度[Tab]照明要望[Tab]音響要望
-やるときやるガール！	3:42	5	ポップ	
-サンプルソング	4:10	3	エモ、サビで暖色	イントロにSE
-カンマ区切りでもOK:
-曲名 3:30 4 ポップ"></textarea>
-    </label>
-    <p class="hint" style="margin-top:4px;">
-      ・尺は「3:45」形式（「3分45秒」も可）。省略すると 3:30 になります。<br>
-      ・頻度は 1〜5（省略は3）。3以上がメイン曲、数字が大きいほど自動生成で選ばれやすくなります。<br>
-      ・「ドラムループ/曲名」「イントロ/曲名」「曲名【ショート】」のように書くと、元の曲のバリエーションとして扱われ、同じ曲が重複して選ばれません。<br>
-      ・あとから曲の追加・編集は画面下の「⚙ 楽曲・設定を編集」でできます。
+    <div class="mblock">
+      <label class="mlabel">楽曲リスト</label>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead><tr style="color:var(--text-dim);text-align:left;">
+            <th style="padding:4px 4px;min-width:160px;">曲名</th><th style="padding:4px 4px;width:70px;">尺</th><th style="padding:4px 4px;width:60px;">頻度</th><th style="padding:4px 4px;min-width:110px;">照明要望</th><th style="padding:4px 4px;min-width:110px;">音響要望</th><th style="width:28px;"></th>
+          </tr></thead>
+          <tbody id="sSongBody"></tbody>
+        </table>
+      </div>
+      <button class="btn secondary" id="sAddRowBtn" style="margin-top:8px;padding:6px 12px;font-size:12px;">＋ 行を追加</button>
+    </div>
+    <p class="hint" style="margin-top:0;">
+      ・尺は「分:秒」の形式で入力します。空欄の場合は 3:30 になります。<br>
+      ・頻度は 1〜5 です。3以上がメイン曲で、数字が大きいほど自動生成で選ばれやすくなります。<br>
+      ・曲名を入れた行だけが登録されます。あとから曲の追加・編集は画面下の「⚙ 楽曲・設定を編集」でできます。
     </p>
     <div id="sSongsModeWrap" style="margin-bottom:8px;display:none;font-size:12px;color:var(--text-dim);">
-      貼り付けた曲の扱い：
+      入力した曲の扱い：
       <label style="display:inline;"><input type="radio" name="sSongsMode" value="append" checked> 今ある曲に追加</label>
       <label style="display:inline;margin-left:10px;"><input type="radio" name="sSongsMode" value="replace"> すべて置き換え</label>
     </div>
@@ -2086,35 +2090,54 @@ function normalizeTime(s){
   if(m) return m[1] + ':' + String(m[2]).padStart(2,'0');
   return null;
 }
-function parseSongsText(text){
-  const songs = []; let noTime = 0, skipped = 0;
-  const TIME_RE = /(\d{1,2}\s*[:：]\s*\d{1,2}|\d{1,2}\s*分\s*\d{1,2}\s*秒?)/;
-  (text || '').split(/\r?\n/).forEach(raw=>{
-    const line = raw.replace(/\s+$/,'').replace(/^\s+/,'');
-    if(!line) return;
-    let t, time = null, freq = 3, light = '', onkyo = '';
-    if(line.includes('\t')){
-      const c = line.split('\t').map(x=>x.trim());
-      t = c[0]; time = normalizeTime(c[1]);
-      const f = parseInt(c[2], 10); if(f >= 1 && f <= 5) freq = f;
-      light = c[3] || ''; onkyo = c[4] || '';
-    } else {
-      const m = line.match(TIME_RE);
-      if(m){
-        t = line.slice(0, m.index).replace(/[\s,，、|｜/／]+$/,'').trim();
-        time = normalizeTime(m[1].replace(/\s+/g,''));
-        let rest = line.slice(m.index + m[0].length).replace(/^[\s,，、|｜]+/,'');
-        const fm = rest.match(/^([1-5])(?:[\s,，、|｜]+|$)/);
-        if(fm){ freq = +fm[1]; rest = rest.slice(fm[0].length); }
-        light = rest.trim();
-      } else { t = line; }
-    }
-    if(!t || /^(曲名|タイトル|title)$/i.test(t)){ skipped++; return; }
-    if(!time){ time = '3:30'; noTime++; }
-    const s = {t, time, freq, light, onkyo};
-    songs.push(s);
+function songRowHtml(){
+  return '<tr>'
+   +'<td><input type="text" class="s-t" style="margin-top:0;"></td>'
+   +'<td><input type="text" class="s-time" placeholder="分:秒" style="margin-top:0;"></td>'
+   +'<td><select class="s-freq" style="margin-top:0;">'+[1,2,3,4,5].map(n=>'<option value="'+n+'"'+(n===3?' selected':'')+'>'+n+'</option>').join('')+'</select></td>'
+   +'<td><input type="text" class="s-light" style="margin-top:0;"></td>'
+   +'<td><input type="text" class="s-onkyo" style="margin-top:0;"></td>'
+   +'<td><button type="button" class="db-del s-del" title="この行を削除">×</button></td>'
+   +'</tr>';
+}
+function renderSongRows(n){
+  const body = document.getElementById('sSongBody');
+  body.innerHTML = '';
+  for(let i=0;i<n;i++) body.insertAdjacentHTML('beforeend', songRowHtml());
+}
+document.getElementById('sAddRowBtn').addEventListener('click', ()=>{
+  const body = document.getElementById('sSongBody');
+  body.insertAdjacentHTML('beforeend', songRowHtml());
+  body.lastElementChild.querySelector('.s-t').focus();
+});
+document.getElementById('sSongBody').addEventListener('click', e=>{
+  if(e.target.classList.contains('s-del')){
+    const tr = e.target.closest('tr');
+    const body = document.getElementById('sSongBody');
+    if(body.children.length > 1) tr.remove();
+    else tr.querySelectorAll('input').forEach(i=> i.value='');
+  }
+});
+// フォームの行を読み取る。尺の形式が不正な行があれば bad に入れる
+function collectSongRows(){
+  const songs = []; let noTime = 0; const bad = [];
+  document.querySelectorAll('#sSongBody tr').forEach(tr=>{
+    const t = tr.querySelector('.s-t').value.trim();
+    if(!t) return;
+    const rawTime = tr.querySelector('.s-time').value.trim();
+    let time = '3:30';
+    if(rawTime){
+      const nt = normalizeTime(rawTime);
+      if(nt) time = nt; else bad.push(t);
+    } else noTime++;
+    songs.push({
+      t, time,
+      freq: +tr.querySelector('.s-freq').value || 3,
+      light: tr.querySelector('.s-light').value.trim(),
+      onkyo: tr.querySelector('.s-onkyo').value.trim()
+    });
   });
-  return {songs, noTime, skipped};
+  return {songs, noTime, bad};
 }
 
 /* ---------- 設定モーダル ---------- */
@@ -2137,7 +2160,7 @@ function openSetup(mode){
   document.getElementById('sOutput').value = p.defaultOutput || 'PC';
   document.getElementById('sJack').value = p.defaultJack === undefined ? 'キャノン' : p.defaultJack;
   document.getElementById('sRequest').value = p.defaultRequest || '';
-  document.getElementById('sSongs').value = '';
+  renderSongRows(edit ? 3 : 5);
   document.getElementById('sLogoFile').value = '';
   document.getElementById('sMicFile').value = '';
   previewImg(document.getElementById('sLogoPreview'), p.logoImage || '');
@@ -2156,7 +2179,8 @@ function saveSetup(){
   const msg = document.getElementById('sMsg');
   const name = document.getElementById('sGroupName').value.trim();
   if(!name){ msg.className = 'modal-ng'; msg.textContent = 'グループ名を入力してください'; return; }
-  const parsed = parseSongsText(document.getElementById('sSongs').value);
+  const parsed = collectSongRows();
+  if(parsed.bad.length){ msg.className = 'modal-ng'; msg.textContent = '尺の形式が正しくありません：' + parsed.bad.join('、'); return; }
   const edit = _setupMode === 'edit' && STORE.profiles[CUR];
   let p;
   if(edit){ p = STORE.profiles[CUR]; }
@@ -2195,7 +2219,7 @@ function saveSetup(){
     renderDbEditor();
   } else if(!p.songs.length){
     document.getElementById('dbEditorPanel').style.display = 'block';
-    flashSaved('曲がまだ登録されていません。「＋ 曲を追加」か、グループ設定から曲リストを貼り付けてください');
+    flashSaved('曲がまだ登録されていません。「＋ 曲を追加」か、「📋 曲をまとめて追加」から登録してください');
   } else {
     flashSaved('✓ グループ設定を保存しました');
   }
@@ -2380,7 +2404,7 @@ document.getElementById('dbAddSongBtn').addEventListener('click', ()=>{
 });
 document.getElementById('dbBulkBtn').addEventListener('click', ()=>{
   openSetup('edit');
-  document.getElementById('sSongs').focus();
+  const f = document.querySelector('#sSongBody .s-t'); if(f) f.focus();
 });
 document.getElementById('dbSaveBtn').addEventListener('click', ()=>{
   clearTimeout(_persistTimer);
