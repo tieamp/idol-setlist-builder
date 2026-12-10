@@ -1,0 +1,2425 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アイドル セトリビルダー</title>
+<style>
+  :root{
+    --bg:#15121c;
+    --panel:#1f1a29;
+    --panel2:#241e30;
+    --accent:#ff4f8b;
+    --accent2:#ffd23f;
+    --line:#352c44;
+    --text:#f3eefc;
+    --text-dim:#a89bc2;
+    --used:#332940;
+    --green:#54e0a0;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:#1a1626;
+    color:var(--text);
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    min-height:100vh;
+  }
+  header{
+    padding:28px 24px 18px;
+    border-bottom:1px solid var(--line);
+    background:radial-gradient(ellipse at top left, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%);
+    position:relative;
+  }
+  .ver-badge{
+    position:absolute;top:14px;right:16px;
+    font-size:11px;color:var(--text-dim);
+    background:rgba(255,255,255,.07);
+    border:1px solid var(--line);
+    border-radius:20px;padding:2px 8px;
+    letter-spacing:.04em;
+  }
+  header h1{
+    margin:0 0 4px;
+    font-size:22px;
+    letter-spacing:.04em;
+  }
+  header h1 span{color:var(--accent);}
+  header p{margin:0;color:var(--text-dim);font-size:13px;}
+
+  .layout{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+    padding:18px;
+    max-width:820px;
+    margin:0 auto;
+  }
+
+  .panel{
+    background:#1a1528;
+    border:2px solid var(--line);
+    border-radius:14px;
+    padding:16px;
+    box-shadow: 0 2px 16px rgba(0,0,0,.4);
+  }
+  .panel.panel-setlist{
+    border-color:var(--accent);
+    box-shadow: 0 2px 20px rgba(255,79,139,.15);
+  }
+  .panel.panel-songlist{
+    border-color:#7b6fa0;
+    box-shadow: 0 2px 20px rgba(123,111,160,.15);
+  }
+  .panel h2{
+    margin:0 0 12px;
+    font-size:14px;
+    color:var(--accent2);
+    letter-spacing:.05em;
+    display:flex;align-items:center;justify-content:space-between;
+    padding-bottom:8px;
+    border-bottom:1px solid var(--line);
+  }
+
+  .controls{
+    display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;
+  }
+  .controls label{font-size:12px;color:var(--text-dim);display:flex;flex-direction:column;gap:4px;}
+  .controls input{
+    background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    color:var(--text);padding:7px 9px;font-size:13px;width:110px;
+  }
+
+  .song-group{margin-bottom:10px;}
+  .group-header{
+    font-size:11px;color:var(--text-dim);letter-spacing:.04em;
+    padding:4px 2px;display:flex;align-items:center;gap:6px;
+  }
+  .group-header .gline{flex:1;height:1px;background:var(--line);}
+  .group-rows{display:flex;flex-direction:column;gap:5px;}
+
+  .kikkake-select{
+    background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    color:var(--text-dim);font-size:11px;padding:3px 4px;flex:0 0 auto;
+  }
+  .remark-input{
+    background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    color:var(--text);font-size:11px;padding:3px 6px;flex:0 1 110px;width:110px;
+  }
+  .slot.fixed{
+    border-style:solid;
+    background:#241e30;
+    opacity:.85;
+  }
+  .slot.fixed .idx{background:#5a4f72;}
+  .slot[draggable="true"]{cursor:grab;}
+  .slot[draggable="true"]:active{cursor:grabbing; opacity:.7; transform:scale(1.01);}
+  .slot.drag-over{border-color:var(--accent2); background:rgba(255,210,63,.08);}
+  .drag-handle{
+    display:none;
+    flex:0 0 auto;
+    cursor:grab;
+    color:var(--text-dim);
+    font-size:16px;
+    padding:2px 4px;
+    touch-action:none;
+    line-height:1;
+    user-select:none;
+  }
+  .drag-handle:active{ cursor:grabbing; color:var(--accent2); }
+  .slot.custom{ border-color:#ffd23f; border-style:dashed; }
+  /* DB Editor */
+  #dbTable td{ padding:4px 4px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  #dbTable tr:last-child td{ border-bottom:none; }
+  #dbTable tr:hover td{ background:rgba(255,255,255,.04); }
+  .db-input{ background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:5px; padding:4px 6px; font-size:12px; width:100%; }
+  .db-input:focus{ border-color:var(--accent); outline:none; }
+  .db-freq{ width:44px; text-align:center; }
+  .db-time{ width:54px; text-align:center; }
+  .db-del{ background:#5c1a2e; color:#ff7fa7; border:none; border-radius:5px; padding:3px 8px; cursor:pointer; font-size:13px; }
+  .db-del:hover{ background:#8b2040; }
+  .db-check{ width:18px; height:18px; cursor:pointer; accent-color:var(--accent); }
+
+  .custom-title-input{
+    background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    color:var(--text);font-size:12.5px;padding:3px 7px;flex:1 1 120px;min-width:80px;
+  }
+  .custom-time-input{
+    background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    color:var(--accent2);font-size:11px;padding:3px 4px;width:52px;text-align:center;
+  }
+    background:none;border:none;cursor:pointer;
+    font-size:14px;padding:1px 3px;flex:0 0 auto;opacity:.8;
+  }
+  .lock-btn:hover{ opacity:1; transform:scale(1.15); }
+  .onkyo-edit-input, .light-edit-input{
+    background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    color:var(--text);font-size:10px;padding:3px 6px;flex:0 1 90px;width:90px;
+  }
+    background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    color:var(--accent2);font-size:11px;padding:3px 4px;width:48px;text-align:center;
+    display:none;
+  }
+  .track-input::placeholder{ color:var(--text-dim); font-size:10px; }
+  body.cd-mode .track-input{ display:inline-block; }
+  @media (max-width:600px){
+    .drag-handle{ display:flex; align-items:center; }
+  }
+
+  .song-list{
+    display:flex;flex-direction:column;gap:6px;
+    max-height:560px;overflow-y:auto;padding-right:4px;
+  }
+  .song-row{
+    display:flex;align-items:center;gap:10px;
+    background:var(--panel2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:9px 11px;
+    cursor:pointer;
+    transition:.15s;
+  }
+  .song-row:hover{border-color:var(--accent);}
+  .song-row.used{
+    background:var(--used);
+    opacity:.5;
+  }
+  .song-row.used .song-title{ text-decoration:line-through; }
+  .freq-dot{
+    width:9px;height:9px;border-radius:50%;flex:0 0 auto;
+  }
+  .mc-time-input{
+    background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    color:var(--accent2);font-size:11px;padding:2px 4px;width:52px;text-align:center;
+  }
+  .slot.optional-fixed{ opacity:.5; }
+  .slot.optional-fixed .idx{ background:#5a4f72; }
+  .slot.disabled-fixed .title{ text-decoration:line-through; color:var(--text-dim); }
+  .toggle-fixed-btn{
+    border:none;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:700;
+    padding:4px 10px;
+    cursor:pointer;
+    flex:0 0 auto;
+    transition: background .2s, color .2s;
+  }
+  .toggle-fixed-btn.active{
+    background:var(--green);
+    color:#0c2418;
+  }
+  .toggle-fixed-btn:not(.active){
+    background:#6b2040;
+    color:#ffaac8;
+  }
+
+  .song-main{flex:1;min-width:0;}
+  .song-title{font-size:13.5px;font-weight:600;}
+  .song-meta{font-size:11px;color:var(--text-dim);margin-top:2px;}
+  .song-time{font-size:12px;color:var(--accent2);flex:0 0 auto;}
+  .badge-used{
+    font-size:10px;background:var(--green);color:#0c2418;
+    border-radius:6px;padding:2px 6px;flex:0 0 auto;
+  }
+
+  .setlist{
+    display:flex;flex-direction:column;gap:6px;
+    min-height:120px;
+  }
+  .empty{color:var(--text-dim);font-size:13px;text-align:center;padding:30px 0;}
+  .slot{
+    display:flex;align-items:center;gap:10px;
+    background:var(--panel2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:9px 11px;
+  }
+  .slot.mc{ border-style:dashed; }
+  .slot .idx{
+    width:22px;height:22px;border-radius:50%;
+    background:var(--accent);color:#fff;
+    font-size:11px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  }
+  .slot.mc .idx{background:var(--text-dim);color:#1f1a29;}
+  .slot .title{flex:1;font-size:13.5px;}
+  .slot .time{font-size:12px;color:var(--accent2);}
+  .slot button{
+    background:none;border:none;color:var(--text-dim);
+    font-size:15px;cursor:pointer;line-height:1;padding:2px 4px;
+  }
+  .slot button:hover{color:var(--accent);}
+
+  .summary{
+    margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:13px;
+  }
+  .summary .total{font-size:18px;font-weight:700;}
+  .summary .ok{color:var(--green);}
+  .summary .ng{color:var(--accent);}
+
+  .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+  button.btn{
+    background:var(--accent);color:#fff;border:none;border-radius:8px;
+    padding:9px 14px;font-size:12.5px;font-weight:600;cursor:pointer;
+  }
+  button.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line);}
+  button.btn:hover{filter:brightness(1.08);}
+
+  textarea#output, textarea#textOutput{
+    width:100%;min-height:220px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:10px;color:var(--text);
+    padding:10px;font-size:12.5px;line-height:1.6;white-space:pre;
+    font-family:"SF Mono",Consolas,monospace;
+  }
+
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--text-dim);margin-bottom:10px;flex-wrap:wrap;}
+  .legend span{display:flex;align-items:center;gap:5px;}
+  .legend .dot{width:8px;height:8px;border-radius:50%;}
+
+  .setlist-doc{
+    background:#fff;color:#111;border-radius:10px;padding:16px;
+    font-size:12px;
+  }
+  .doc-date{text-align:right;font-size:11px;margin-bottom:4px;}
+  .doc-title{
+    text-align:center;font-weight:800;font-size:20px;
+    background:#111;color:#fff;padding:6px 0;letter-spacing:.1em;margin-bottom:8px;
+  }
+  table.doc-head{width:100%;border-collapse:collapse;margin-bottom:10px;}
+  table.doc-head td{border:1px solid #999;padding:5px 8px;font-size:11px;}
+  table.doc-head td.lbl{background:#eee;font-weight:700;width:90px;}
+  table.doc-table{width:100%;border-collapse:collapse;table-layout:fixed;}
+  table.doc-table tr{height:28px;}
+  table.doc-table th, table.doc-table td{
+    border:1px solid #999;padding:3px 4px;font-size:8.5px;text-align:left;
+    vertical-align:middle;
+    white-space:nowrap;overflow:hidden;text-overflow:clip;
+    max-width:0;
+  }
+  table.doc-table th{background:#222;color:#fff;text-align:center;font-size:8px;}
+  /* 列幅: タイトルを広めに確保 */
+  table.doc-table td.num, table.doc-table th:nth-child(1){text-align:center;width:42px;background:#f4f4f4;font-weight:700;font-size:7.5px;}
+  table.doc-table th:nth-child(2), table.doc-table td.ttl{width:24%;font-weight:600;}
+  table.doc-table th:nth-child(3), table.doc-table td:nth-child(3){width:9%;text-align:center;}
+  table.doc-table th:nth-child(4), table.doc-table td:nth-child(4){width:8%;text-align:center;}
+  table.doc-table th:nth-child(5), table.doc-table td.onkyo{width:16%;}
+  table.doc-table th:nth-child(6), table.doc-table td.light{width:14%;}
+  table.doc-table th:nth-child(7), table.doc-table td.remark{width:18%;}
+  /* 音響要望・照明要望・備考のみ折り返し許可 */
+  table.doc-table td.onkyo, table.doc-table td.light, table.doc-table td.remark{
+    white-space:normal;overflow:hidden;font-size:7.5px;line-height:1.3;
+  }
+  .doc-total{
+    margin-top:10px;text-align:right;font-size:14px;font-weight:800;
+  }
+  .doc-mic{
+    margin-top:14px;
+  }
+  .doc-mic-label{
+    font-size:11px;font-weight:700;
+    color:#444;
+    margin-bottom:4px;
+    padding-bottom:3px;
+    border-bottom:1px solid #ccc;
+    letter-spacing:.05em;
+  }
+  .doc-mic img{ width:100%; max-width:100%; border-radius:4px; }
+  .doc-footer{
+    margin-top:14px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:8px;
+    border-top:2px solid #111; padding-top:10px;
+  }
+  .doc-footer-spacer{ width:1px; }
+  .doc-thanks{ font-size:16px; font-weight:800; text-align:center; }
+  .doc-logo-img{ height:46px; width:auto; justify-self:end; }
+
+  .setlist-doc, .setlist-doc *{
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+    color-adjust:exact;
+  }
+
+  /* ===== スマホ対応 ===== */
+  @media (max-width:600px){
+    header{ padding:16px 14px 12px; }
+    header h1{ font-size:17px; }
+    .layout{ padding:10px; gap:12px; }
+    .panel{ padding:12px; border-radius:10px; }
+    .panel h2{ font-size:13px; }
+    .controls{ gap:8px; }
+    .controls label{ font-size:11px; }
+    .controls input{ font-size:12px; padding:6px 8px; width:90px; }
+    .song-list{ max-height:400px; }
+    .song-row{ padding:8px 10px; gap:8px; }
+    .song-title{ font-size:13px; }
+    .group-header{ font-size:11px; }
+    .slot{ padding:8px 9px; gap:7px; flex-wrap:wrap; }
+    .slot .title{ font-size:12.5px; min-width:0; flex:1 1 120px; }
+    .slot .idx{ width:20px; height:20px; font-size:10px; flex-shrink:0; }
+    .slot .time{ font-size:11px; }
+    .kikkake-select{ font-size:11px; padding:3px 2px; }
+    .remark-input{ width:80px; font-size:10px; }
+    .summary{ font-size:12px; }
+    .summary .total{ font-size:16px; }
+    .actions{ gap:6px; }
+    button.btn{ padding:8px 10px; font-size:12px; }
+    .slot button{ font-size:14px; padding:2px 6px; }
+    .mc-time-input{ width:60px !important; }
+  }
+
+  @media print{
+    @page{ size:A4 portrait; margin:10mm; }
+    html, body{
+      margin:0; padding:0;
+      height:auto !important;
+      overflow:hidden !important;
+    }
+    header, .panel > h2, .controls, .actions, .song-list, .summary, #printBtn,
+    .setlist, .panel:nth-of-type(2), #textOutputWrap{ display:none !important; }
+    body{ background:#fff; }
+    .panel{ border:none; padding:0; }
+    .layout{
+      padding:0; max-width:100%;
+      height:auto !important;
+      overflow:hidden !important;
+    }
+    .setlist-doc{
+      border-radius:0; padding:0;
+      page-break-after:avoid;
+      break-after:avoid;
+    }
+    .setlist-doc *{
+      page-break-inside:avoid;
+      break-inside:avoid;
+    }
+  }
+  /* ===== グループ切替バー・設定モーダル ===== */
+  .group-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;}
+  .group-bar select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:7px 10px;font-size:13px;max-width:240px;}
+  .group-bar .btn{padding:7px 12px;font-size:12px;}
+  .modal-bg{position:fixed;inset:0;background:rgba(8,6,14,.78);z-index:1000;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 12px;}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;width:100%;max-width:720px;}
+  .modal label{display:block;font-size:12px;color:var(--text-dim);}
+  .modal input[type=text],.modal select,.modal textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font-size:13px;font-family:inherit;margin-top:4px;}
+  .modal textarea{resize:vertical;}
+  .modal .mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px;}
+  .modal .mblock{margin-bottom:12px;}
+  .modal .mlabel{margin-bottom:4px;}
+  .modal .hint,.hint{font-size:12px;color:var(--text-dim);line-height:1.6;}
+  .modal-ok{color:var(--green);} .modal-ng{color:#ff7b7b;}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="ver-badge">v2.0</span>
+  <h1><span id="groupNameH1">アイドル</span><span id="groupSuffix" style="color:var(--text)"> セトリビルダー</span></h1>
+  <p>採用済み楽曲はグレーアウト表示。出演枠タイムに合わせてセトリを組み立てます。</p>
+  <div class="group-bar">
+    <select id="profileSel" title="グループ切替"></select>
+    <button class="btn secondary" id="newGroupBtn">＋ 新しいグループ</button>
+    <button class="btn secondary" id="editGroupBtn">⚙ グループ設定</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- 上：セトリ構築 -->
+  <div class="panel panel-setlist">
+    <div class="controls">
+      <label>日付
+        <input type="date" id="eventDate" style="color-scheme:dark;">
+      </label>
+      <label>会場名（任意）
+        <input type="text" id="venueName" placeholder="○○HALL" style="width:150px;">
+      </label>
+      <label>イベント名（任意）
+        <input type="text" id="eventName" placeholder="○○vol.1" style="width:150px;">
+      </label>
+      <label>出演時間（分）
+        <input type="number" id="targetMin" value="25" min="1">
+      </label>
+      <label>MC回数
+        <input type="number" id="mcCount" value="1" min="0" style="width:70px;">
+      </label>
+      <label>マイク本数
+        <input type="text" id="micCount" value="6本" style="width:80px;">
+      </label>
+      <label>音出し
+        <select id="onkyoMethod" style="width:80px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:7px 8px;font-size:13px;">
+          <option value="PC" selected="">PC</option>
+          <option value="CD">CD</option>
+        </select>
+      </label>
+      <label>出力端子
+        <select id="outputJack" style="width:110px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:7px 8px;font-size:13px;">
+          <option value="">―</option>
+          <option value="キャノン" selected="">キャノン</option>
+          <option value="ミニステ">ミニステ</option>
+        </select>
+      </label>
+    </div>
+    <div class="controls">
+      <label style="flex:1;">音響・照明への要望（任意）
+        <textarea id="generalRequest" style="width:100%;min-height:50px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:7px 9px;font-size:13px;font-family:inherit;resize:vertical;"></textarea>
+      </label>
+    </div>
+    <div class="actions" style="margin-top:0;">
+      <button class="btn" id="autoGenBtn">★ おすすめセトリを自動生成</button>
+      <button class="btn secondary" id="textInputToggleBtn">📝 テキスト入力</button>
+    </div>
+
+    <div id="textInputWrap" style="margin-top:10px;display:none;">
+      <textarea id="textInput" placeholder="曲名を1行に1曲ずつ入力してください（MCを入れたい場所には「MC」とだけ書いてください）
+例）
+曲A
+曲B
+MC
+曲C" style="min-height:140px;"></textarea>
+      <div class="actions" style="margin-top:8px;">
+        <button class="btn" id="buildFromTextBtn">このリストでセトリを作成</button>
+      </div>
+      <div id="textInputWarning" style="font-size:11px;color:var(--accent);margin-top:6px;"></div>
+    </div>
+
+    <h2 style="margin-top:18px;">セットリスト</h2>
+    <div class="setlist" id="setlist"></div>
+
+    <div class="summary">
+      <div>目標 <b id="targetDisp">25:00</b> ／ 残り <span id="remain" class="ng">23:30</span></div>
+      <div class="total" id="totalTime">1:30</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn secondary" id="addMcBtn">＋ MCを追加</button>
+      <button class="btn secondary" id="addCustomBtn">＋ カスタム曲を追加</button>
+      <button class="btn secondary" id="saveBtn">💾 一時保存</button>
+      <button class="btn secondary" id="loadBtn">📂 読み込み</button>
+      <button class="btn secondary" id="resetBtn">リセット</button>
+      <button class="btn" id="genBtn">PDF出力</button>
+      <button class="btn secondary" id="printBtn" style="display:none;">🖨 印刷／PDF保存</button>
+
+      <button class="btn" id="textGenBtn">テキスト出力</button>
+      <button class="btn secondary" id="excelBtn">📊 Excel出力</button>
+      <button class="btn secondary" id="kanpeBtn">📋 カンペ出力</button>
+      <button class="btn secondary" id="dbEditorToggleBtn">⚙ 楽曲・設定を編集</button>
+    </div>
+    <div id="saveMsg" style="font-size:11px;color:var(--green);margin-top:6px;display:none;"></div>
+
+    <div id="outputWrap" style="margin-top:14px;"></div>
+
+    <div id="textOutputWrap" style="margin-top:14px;display:none;">
+      <textarea id="textOutput" style="-webkit-user-select:text;user-select:text;"></textarea>
+      <div class="actions" style="margin-top:8px;">
+        <button class="btn secondary" id="copyTextBtn">📋 全選択してコピー</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下：楽曲一覧 -->
+  <div class="panel panel-songlist">
+    <h2>楽曲一覧<span id="songCount" style="color:var(--text-dim);font-weight:400;"> (0曲)</span></h2>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--accent)"></span>メイン曲</span>
+      <span><span class="dot" style="background:#7b6fa0"></span>変化球曲</span>
+    </div>
+    <div class="song-list" id="songList"></div>
+  </div>
+
+  <!-- 楽曲・設定エディター -->
+  <div class="panel" id="dbEditorPanel" style="display:none;">
+    <h2 style="margin-top:0;">⚙ 楽曲エディター</h2>
+    <p style="color:var(--text-dim);font-size:12px;margin-bottom:12px;">変更は自動でこのブラウザに保存されます。他の人・別の端末と同じ設定を使うときは「設定ファイルを書き出し」→相手が「読み込み」。グループ名・ロゴ・マイク画像・初期値は上の「⚙ グループ設定」で変更できます。</p>
+    <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn" id="dbAddSongBtn">＋ 曲を追加</button>
+      <button class="btn secondary" id="dbBulkBtn">📋 曲リストを貼り付けて追加</button>
+      <button class="btn secondary" id="dbSaveBtn">💾 保存</button>
+      <button class="btn secondary" id="dbExportJsonBtn">⬇ 設定ファイルを書き出し</button>
+      <button class="btn secondary" id="dbImportJsonBtn">⬆ 設定ファイルを読み込み</button>
+      <button class="btn secondary" id="dbDeleteGroupBtn" style="color:#ff7b7b;">🗑 このグループを削除</button>
+      <input type="file" id="dbImportFile" accept=".json,application/json" style="display:none;">
+    </div>
+    <div id="dbSaveMsg" style="font-size:11px;color:var(--green);margin-bottom:8px;display:none;"></div>
+
+    <div style="overflow-x:auto;">
+      <table id="dbTable" style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead>
+          <tr style="background:var(--panel2);color:var(--text-dim);">
+            <th style="padding:6px 8px;text-align:left;white-space:nowrap;">曲名</th>
+            <th style="padding:6px 8px;text-align:left;white-space:nowrap;">尺</th>
+            <th style="padding:6px 4px;text-align:center;white-space:nowrap;">頻度<br><span style="font-size:10px;font-weight:400;">1〜5</span></th>
+            <th style="padding:6px 8px;text-align:left;white-space:nowrap;">照明要望</th>
+            <th style="padding:6px 8px;text-align:left;white-space:nowrap;">音響要望</th>
+            <th style="padding:6px 8px;text-align:left;white-space:nowrap;">ベース曲<br><span style="font-size:10px;font-weight:400;">バリエーション元</span></th>
+            <th style="padding:6px 4px;text-align:center;white-space:nowrap;">変化球</th>
+            <th style="padding:6px 4px;text-align:center;white-space:nowrap;">手動のみ</th>
+            <th style="padding:6px 4px;text-align:center;white-space:nowrap;">削除</th>
+          </tr>
+        </thead>
+        <tbody id="dbTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+
+<div id="setupModal" class="modal-bg" style="display:none;">
+  <div class="modal">
+    <h2 id="setupTitle" style="margin-top:0;">グループ設定</h2>
+    <p class="hint">必要事項を入れて「保存して反映」を押すと、このブラウザに保存されてすぐセトリビルダーに反映されます。あとからいつでも「⚙ グループ設定」で変更できます。</p>
+    <div class="mgrid">
+      <label>グループ名 <b style="color:var(--accent)">*</b>
+        <input id="sGroupName" type="text" placeholder="例）○○○○">
+      </label>
+      <label>テーマカラー
+        <input id="sAccent" type="color" value="#ff4f8b" style="height:36px;padding:2px;">
+      </label>
+      <label>マイク本数（初期値）
+        <input id="sMicCount" type="text" value="6本">
+      </label>
+      <label>音出し（初期値）
+        <select id="sOutput"><option value="PC">PC</option><option value="CD">CD</option></select>
+      </label>
+      <label>出力端子（初期値）
+        <select id="sJack"><option value="">―</option><option value="キャノン" selected>キャノン</option><option value="ミニステ">ミニステ</option></select>
+      </label>
+    </div>
+    <label class="mblock">音響・照明への要望（初期値・任意）
+      <textarea id="sRequest" style="min-height:48px;"></textarea>
+    </label>
+    <div class="mgrid">
+      <div>
+        <label class="mlabel">🖼 グループロゴ画像（任意・セトリ右下に表示）</label>
+        <input type="file" id="sLogoFile" accept="image/*" style="font-size:12px;">
+        <div id="sLogoPreview" style="margin-top:6px;"></div>
+      </div>
+      <div>
+        <label class="mlabel">🎤 マイク番号画像（任意・メンバー名とマイク番号が入った横長画像）</label>
+        <input type="file" id="sMicFile" accept="image/*" style="font-size:12px;">
+        <div id="sMicPreview" style="margin-top:6px;"></div>
+      </div>
+    </div>
+    <label class="mblock">楽曲リスト（1行に1曲・スプレッドシートからそのまま貼り付けOK）
+      <textarea id="sSongs" style="min-height:150px;font-family:ui-monospace,Menlo,monospace;font-size:12px;" placeholder="曲名[Tab]尺[Tab]頻度[Tab]照明要望[Tab]音響要望
+やるときやるガール！	3:42	5	ポップ	
+サンプルソング	4:10	3	エモ、サビで暖色	イントロにSE
+カンマ区切りでもOK:
+曲名 3:30 4 ポップ"></textarea>
+    </label>
+    <p class="hint" style="margin-top:4px;">
+      ・尺は「3:45」形式（「3分45秒」も可）。省略すると 3:30 になります。<br>
+      ・頻度は 1〜5（省略は3）。3以上がメイン曲、数字が大きいほど自動生成で選ばれやすくなります。<br>
+      ・「ドラムループ/曲名」「イントロ/曲名」「曲名【ショート】」のように書くと、元の曲のバリエーションとして扱われ、同じ曲が重複して選ばれません。<br>
+      ・あとから曲の追加・編集は画面下の「⚙ 楽曲・設定を編集」でできます。
+    </p>
+    <div id="sSongsModeWrap" style="margin-bottom:8px;display:none;font-size:12px;color:var(--text-dim);">
+      貼り付けた曲の扱い：
+      <label style="display:inline;"><input type="radio" name="sSongsMode" value="append" checked> 今ある曲に追加</label>
+      <label style="display:inline;margin-left:10px;"><input type="radio" name="sSongsMode" value="replace"> すべて置き換え</label>
+    </div>
+    <div id="sMsg" style="font-size:12px;min-height:16px;margin-bottom:8px;"></div>
+    <div class="actions" style="margin-top:0;">
+      <button class="btn" id="sSaveBtn">保存して反映</button>
+      <button class="btn secondary" id="sImportBtn">⬆ 設定ファイルから読み込み</button>
+      <button class="btn secondary" id="sCancelBtn">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== グループ固有データ（グループ設定で読み込まれる） =====
+let LOGO_IMG = "";
+let MIC_IMG = "";
+let GROUP_NAME = "";
+const DB = [];
+// 優先表示したい曲のベース名（任意・設定ファイルJSONの priorityBase で指定）
+const PRIORITY_BASE = [];
+// 変化球曲として扱う基底タイトル
+const HENKYOKU_BASE = new Set();
+// 自動生成で採用確率0%（手動のみ）な曲の基底タイトル
+const ZERO_PROB_BASE = new Set();
+// 変化球曲の採用確率（7%）
+const HENKYOKU_PROB = 0.07;
+
+function isHenkyoku(song){
+  return HENKYOKU_BASE.has(baseTitle(song.t));
+}
+
+function isMain(song){
+  // freqが3以上かつ変化球でない → メイン曲
+  return song.freq >= 3 && !isHenkyoku(song);
+}
+
+function toSec(str){
+  const [m,s] = str.split(":").map(Number);
+  return m*60+s;
+}
+function toMMSS(sec){
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec/60), s = sec%60;
+  return `${m}:${String(s).padStart(2,"0")}`;
+}
+// バリエーション同一曲判定用：タイトルから【ショート】や ドラムループ/ イントロ/ などを除いた基底名
+function baseTitle(t){
+  // DBに明示的なbaseフィールドがあればそれを優先
+  const song = DB.find(s => s.t === t);
+  if(song && song.base) return song.base;
+  // なければ命名規則で自動判定
+  return t.replace(/ドラムループ\//,"").replace(/イントロ\//,"").replace(/【ショート】/,"").replace(/【ショート＆ループ】/,"").replace(/!+$/,"").trim();
+}
+
+let setlist = []; // {type:'song'|'mc', t, time(sec), id}
+let mcCounter = 0;
+
+let SE_SEC = 60;
+let EXIT_MC_SEC = 30;
+let seLocked = false;   // 手動設定時はtrue→逆算スキップ
+let exitLocked = false;
+
+function getDefaultKikkake(afterIndex){
+  // afterIndex: 追加しようとしている位置の直前のインデックス
+  const prev = setlist[afterIndex];
+  return (prev && prev.type === 'mc') ? '曲振り' : '音先';
+}
+
+function usedBaseTitles(){
+  return new Set(setlist.filter(x=>x.type==='song').map(x=>baseTitle(x.t)));
+}
+
+function renderSongList(){
+  const list = document.getElementById('songList');
+  list.innerHTML = '';
+  document.getElementById('songCount').textContent = ` (${DB.length}曲)`;
+  const used = usedBaseTitles();
+
+  // 基底タイトルごとにグループ化
+  const groups = {};
+  DB.forEach(song=>{
+    const base = baseTitle(song.t);
+    if(!groups[base]) groups[base] = [];
+    groups[base].push(song);
+  });
+  const baseOrder = Object.keys(groups).sort((a,b)=>{
+    const maxA = Math.max(...groups[a].map(s=>s.freq));
+    const maxB = Math.max(...groups[b].map(s=>s.freq));
+    return maxB - maxA;
+  });
+
+  // メイン曲・変化球曲に分けて表示
+  const mainBases = baseOrder.filter(b=> !HENKYOKU_BASE.has(b) && Math.max(...groups[b].map(s=>s.freq)) >= 3);
+  const henkyokuBases = baseOrder.filter(b=> HENKYOKU_BASE.has(b) || Math.max(...groups[b].map(s=>s.freq)) < 3);
+
+  const renderGroup = (bases, sectionLabel, dotColor) => {
+    const sec = document.createElement('div');
+    sec.style.cssText = 'margin-bottom:14px;';
+    sec.innerHTML = `<div style="font-size:11px;font-weight:700;color:${dotColor};letter-spacing:.05em;padding:4px 0 6px;display:flex;align-items:center;gap:6px;">
+      <span style="width:8px;height:8px;border-radius:50%;background:${dotColor};display:inline-block;"></span>${sectionLabel}
+    </div>`;
+    bases.forEach(base=>{
+      const variants = groups[base];
+      const groupEl = document.createElement('div');
+      groupEl.className = 'song-group';
+      const isUsed = used.has(base);
+      groupEl.innerHTML = `<div class="group-header">${base}${variants.length>1 ? `（${variants.length}バージョン）` : ''}<span class="gline"></span></div>`;
+      const rows = document.createElement('div');
+      rows.className = 'group-rows';
+      variants.forEach(song=>{
+        const row = document.createElement('div');
+        row.className = 'song-row' + (isUsed ? ' used' : '');
+        row.innerHTML = `
+          <span class="freq-dot" style="background:${dotColor}"></span>
+          <span class="song-main">
+            <div class="song-title">${song.t}</div>
+            <div class="song-meta">${song.time}</div>
+          </span>
+          ${isUsed ? '<span class="badge-used">採用済</span>' : ''}
+        `;
+        row.addEventListener('click', ()=>{
+          if(isUsed) return;
+          setlist.push({type:'song', t:song.t, time:toSec(song.time), light:song.light||'', onkyo:song.onkyo||'', kikkake:getDefaultKikkake(setlist.length-1), remark:'', id:Date.now()+Math.random()});
+          renderAll();
+        });
+        rows.appendChild(row);
+      });
+      groupEl.appendChild(rows);
+      sec.appendChild(groupEl);
+    });
+    list.appendChild(sec);
+  };
+
+  renderGroup(mainBases, 'メイン曲', getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ff4f8b');
+  renderGroup(henkyokuBases, '変化球曲', '#7b6fa0');
+}
+
+let dragIndex = null;
+
+function autoAbsorbRemainder(){
+  const allMc = setlist.filter(x=>x.type==='mc');
+  const freeMc = allMc.filter(x=>!x.locked); // 手動設定していないMCのみ
+  if(freeMc.length===0) return;
+  const targetMin = +document.getElementById('targetMin').value || 0;
+  const targetSec = targetMin*60;
+
+  const songSec = setlist.filter(x=>x.type==='song').reduce((a,b)=>a+b.time,0);
+  const lockedMcSec = allMc.filter(x=>x.locked).reduce((a,b)=>a+b.time,0);
+  const mcBudget = targetSec - getActiveSESec() - getActiveExitSec() - songSec - lockedMcSec;
+
+  if(mcBudget <= 0){
+    freeMc.forEach(mc=>{ mc.time = 30; });
+    return;
+  }
+
+  const perMCRaw = Math.floor(mcBudget / freeMc.length);
+  const perMC = Math.min(150, Math.max(60, perMCRaw));
+  freeMc.forEach(mc=>{
+    mc.time = perMC;
+  });
+}
+
+let useStartSE = true;
+let useExitMC = true;
+
+function getActiveSESec(){ return useStartSE ? SE_SEC : 0; }
+function getActiveExitSec(){ return useExitMC ? EXIT_MC_SEC : 0; }
+
+function renderSetlist(){
+  autoAbsorbRemainder();
+  const box = document.getElementById('setlist');
+  box.innerHTML = '';
+
+  // 固定：登場SE（任意で削除可・時間手動入力可）
+  const seSlot = document.createElement('div');
+  seSlot.className = 'slot fixed' + (useStartSE ? '' : ' optional-fixed disabled-fixed');
+  seSlot.innerHTML = `
+    <div class="idx">SE</div>
+    <div class="title" style="${useStartSE?'':'text-decoration:line-through;color:var(--text-dim)'}">登場SE</div>
+    <input type="text" class="mc-time-input" id="seTimeInput" value="${toMMSS(SE_SEC)}" title="時間を手入力(例:1:00)" ${!useStartSE?'disabled':''}>
+    <button class="toggle-fixed-btn${useStartSE?' active':''}" id="toggleSEBtn">${useStartSE?'使用中':'除外中'}</button>
+  `;
+  seSlot.querySelector('#toggleSEBtn').addEventListener('click', ()=>{
+    useStartSE = !useStartSE;
+    renderAll();
+  });
+  const seInput = seSlot.querySelector('#seTimeInput');
+  seInput.addEventListener('click', e=> e.stopPropagation());
+  seInput.addEventListener('change', (e)=>{
+    const m = e.target.value.trim().match(/^(\d+):(\d{2})$/);
+    if(m){ SE_SEC = +m[1]*60 + +m[2]; seLocked = true; renderAll(); }
+    else { e.target.value = toMMSS(SE_SEC); }
+  });
+  box.appendChild(seSlot);
+
+  if(setlist.length===0){
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = '出演時間を入力して自動生成するか、下の楽曲をクリックして追加してください';
+    box.appendChild(empty);
+  } else {
+    setlist.forEach((item, i)=>{
+      const slot = document.createElement('div');
+      // カスタム曲は専用スタイル
+      if(item.type==='custom'){
+        slot.className = 'slot custom';
+        slot.draggable = true;
+        slot.dataset.i = i;
+        slot.innerHTML = `
+          <span class="drag-handle" title="長押しして並び替え">⠿</span>
+          <div class="idx">${i+1}</div>
+          <input type="text" class="custom-title-input" data-i="${i}" placeholder="曲名を入力" value="${(item.t||'').replace(/"/g,'&quot;')}">
+          <select class="kikkake-select" data-i="${i}">
+            <option value="音先" ${item.kikkake==='音先'?'selected':''}>音先</option>
+            <option value="曲振り" ${item.kikkake==='曲振り'?'selected':''}>曲振り</option>
+            <option value="板付" ${item.kikkake==='板付'?'selected':''}>板付</option>
+            <option value="続けて" ${item.kikkake==='続けて'?'selected':''} class="cd-only" style="display:none;">続けて</option>
+            <option value="" ${!item.kikkake?'selected':''}>―</option>
+          </select>
+          <input type="text" class="onkyo-edit-input" data-i="${i}" placeholder="音響要望" value="${(item.onkyo||'').replace(/"/g,'&quot;')}">
+          <input type="text" class="light-edit-input" data-i="${i}" placeholder="照明要望" value="${(item.light||'').replace(/"/g,'&quot;')}">
+          <input type="text" class="custom-time-input" data-i="${i}" placeholder="0:00" value="${item.time?toMMSS(item.time):''}" title="時間を入力(例:3:30)">
+          <input type="text" class="remark-input" data-i="${i}" placeholder="備考" value="${(item.remark||'').replace(/"/g,'&quot;')}">
+          <button data-i="${i}" title="削除">×</button>
+        `;
+        slot.querySelector('button[title="削除"]').addEventListener('click', (e)=>{
+          setlist.splice(+e.target.dataset.i, 1); renderAll();
+        });
+        slot.querySelector('.custom-title-input').addEventListener('click', e=> e.stopPropagation());
+        slot.querySelector('.custom-title-input').addEventListener('input', (e)=>{
+          setlist[+e.target.dataset.i].t = e.target.value;
+          updateSummary();
+        });
+        slot.querySelector('.custom-time-input').addEventListener('click', e=> e.stopPropagation());
+        slot.querySelector('.custom-time-input').addEventListener('change', (e)=>{
+          const idx = +e.target.dataset.i;
+          const m = e.target.value.trim().match(/^(\d+):(\d{2})$/);
+          if(m){ setlist[idx].time = +m[1]*60 + +m[2]; renderAll(); }
+          else { e.target.value = setlist[idx].time ? toMMSS(setlist[idx].time) : ''; }
+        });
+        slot.querySelector('.kikkake-select').addEventListener('click', e=> e.stopPropagation());
+        slot.querySelector('.kikkake-select').addEventListener('change', (e)=>{
+          setlist[+e.target.dataset.i].kikkake = e.target.value;
+        });
+        slot.querySelector('.remark-input').addEventListener('click', e=> e.stopPropagation());
+        slot.querySelector('.remark-input').addEventListener('input', (e)=>{
+          setlist[+e.target.dataset.i].remark = e.target.value;
+        });
+        slot.querySelector('.onkyo-edit-input').addEventListener('click', e=> e.stopPropagation());
+        slot.querySelector('.onkyo-edit-input').addEventListener('input', (e)=>{
+          setlist[+e.target.dataset.i].onkyo = e.target.value;
+        });
+        slot.querySelector('.light-edit-input').addEventListener('click', e=> e.stopPropagation());
+        slot.querySelector('.light-edit-input').addEventListener('input', (e)=>{
+          setlist[+e.target.dataset.i].light = e.target.value;
+        });
+        // ドラッグ（PC）
+        slot.addEventListener('dragstart', (e)=>{ dragIndex = i; e.dataTransfer.effectAllowed='move'; });
+        slot.addEventListener('dragover', (e)=>{ e.preventDefault(); slot.classList.add('drag-over'); });
+        slot.addEventListener('dragleave', ()=> slot.classList.remove('drag-over'));
+        slot.addEventListener('drop', (e)=>{
+          e.preventDefault(); slot.classList.remove('drag-over');
+          const di = +slot.dataset.i;
+          if(dragIndex===null||dragIndex===di) return;
+          const moved = setlist.splice(dragIndex,1)[0]; setlist.splice(di,0,moved); dragIndex=null; renderAll();
+        });
+        // タッチ並び替え（スマホ）
+        const customHandle = slot.querySelector('.drag-handle');
+        if(customHandle){
+          customHandle.addEventListener('touchstart', ()=>{ dragIndex = i; slot.classList.add('drag-over'); }, {passive:true});
+          customHandle.addEventListener('touchmove', (e)=>{
+            e.preventDefault();
+            const touch = e.touches[0];
+            const el = document.elementFromPoint(touch.clientX, touch.clientY);
+            const target = el && el.closest('.slot[data-i]');
+            document.querySelectorAll('.slot.drag-over').forEach(s=> s!==slot && s.classList.remove('drag-over'));
+            if(target && target!==slot) target.classList.add('drag-over');
+          }, {passive:false});
+          customHandle.addEventListener('touchend', (e)=>{
+            slot.classList.remove('drag-over');
+            const touch = e.changedTouches[0];
+            const el = document.elementFromPoint(touch.clientX, touch.clientY);
+            const target = el && el.closest('.slot[data-i]');
+            document.querySelectorAll('.slot.drag-over').forEach(s=> s.classList.remove('drag-over'));
+            if(target && dragIndex!==null){
+              const di = +target.dataset.i;
+              if(di!==dragIndex){ const moved=setlist.splice(dragIndex,1)[0]; setlist.splice(di,0,moved); }
+            }
+            dragIndex=null; renderAll();
+          });
+        }
+        box.appendChild(slot);
+        return;
+      }
+
+      slot.className = 'slot' + (item.type==='mc' ? ' mc' : '');
+      slot.draggable = true;
+      slot.dataset.i = i;
+      const kikkakeHtml = item.type==='song' ? `
+        <select class="kikkake-select" data-i="${i}">
+          <option value="音先" ${item.kikkake==='音先'?'selected':''}>音先</option>
+          <option value="曲振り" ${item.kikkake==='曲振り'?'selected':''}>曲振り</option>
+          <option value="板付" ${item.kikkake==='板付'?'selected':''}>板付</option>
+          <option value="続けて" ${item.kikkake==='続けて'?'selected':''} class="cd-only" style="display:none;">続けて</option>
+          <option value="" ${!item.kikkake?'selected':''}>―</option>
+        </select>` : '';
+      const remarkHtml = item.type==='song' ? `
+        <input type="text" class="remark-input" data-i="${i}" placeholder="備考" value="${(item.remark||'').replace(/"/g,'&quot;')}">` : '';
+      const trackHtml = item.type==='song' ? `
+        <input type="text" class="track-input" data-i="${i}" placeholder="TR." value="${(item.track||'').replace(/"/g,'&quot;')}" title="CDトラック番号">` : '';
+      // MCは手動で時間を入力できるinputを表示
+      const mcTimeHtml = item.type==='mc' ? `
+        <input type="text" class="mc-time-input" data-i="${i}" value="${toMMSS(item.time)}" title="時間を手入力(例:2:30)">` : '';
+      const mcRemarkHtml = item.type==='mc' ? `
+        <input type="text" class="remark-input" data-i="${i}" placeholder="補足メモ（例: オープニング / 意気込み）" value="${(item.remark||'').replace(/"/g,'&quot;')}" style="flex:1 1 160px;min-width:100px;">` : '';
+      const onkyoHtml = (item.type==='song'||item.type==='mc') ? `
+        <input type="text" class="onkyo-edit-input" data-i="${i}" placeholder="音響要望" value="${(item.onkyo||'').replace(/"/g,'&quot;')}" title="音響要望（編集可）">` : '';
+      const lightHtml = (item.type==='song'||item.type==='mc') ? `
+        <input type="text" class="light-edit-input" data-i="${i}" placeholder="照明要望" value="${(item.light||'').replace(/"/g,'&quot;')}" title="照明要望（編集可）">` : '';
+      const label = item.type==='mc' ? 'MC' : item.t;
+      const lockBtnHtml = (item.type==='mc' && item.locked) ? `
+        <button class="lock-btn" data-i="${i}" title="タップで逆算に戻す">🔒</button>` : '';
+      slot.innerHTML = `
+        <span class="drag-handle" title="長押しして並び替え">⠿</span>
+        <div class="idx">${i+1}</div>
+        <div class="title">${label}</div>
+        ${kikkakeHtml}
+        ${trackHtml}
+        ${onkyoHtml}
+        ${lightHtml}
+        ${remarkHtml}
+        ${mcTimeHtml}
+        ${mcRemarkHtml}
+        ${lockBtnHtml}
+        <div class="time">${item.type==='song'?toMMSS(item.time):''}</div>
+        <button data-i="${i}" title="削除">×</button>
+      `;
+      // 削除ボタン
+      slot.querySelector('button[title="削除"]').addEventListener('click', (e)=>{
+        const idx = +e.target.dataset.i;
+        setlist.splice(idx,1);
+        renderAll();
+      });
+      // ロック解除ボタン
+      const lockBtn = slot.querySelector('.lock-btn');
+      if(lockBtn){
+        lockBtn.addEventListener('click', (e)=>{
+          e.stopPropagation();
+          const idx = +e.target.dataset.i;
+          setlist[idx].locked = false;
+          renderAll();
+        });
+      }
+      const sel = slot.querySelector('.kikkake-select');
+      if(sel){
+        sel.addEventListener('click', e=> e.stopPropagation());
+        sel.addEventListener('change', (e)=>{
+          const idx = +e.target.dataset.i;
+          setlist[idx].kikkake = e.target.value;
+        });
+      }
+      const remarkInput = slot.querySelector('.remark-input');
+      if(remarkInput){
+        remarkInput.addEventListener('click', e=> e.stopPropagation());
+        remarkInput.addEventListener('input', (e)=>{
+          const idx = +e.target.dataset.i;
+          setlist[idx].remark = e.target.value;
+        });
+      }
+      const onkyoEdit = slot.querySelector('.onkyo-edit-input');
+      if(onkyoEdit){
+        onkyoEdit.addEventListener('click', e=> e.stopPropagation());
+        onkyoEdit.addEventListener('input', (e)=>{
+          setlist[+e.target.dataset.i].onkyo = e.target.value;
+        });
+      }
+      const lightEdit = slot.querySelector('.light-edit-input');
+      if(lightEdit){
+        lightEdit.addEventListener('click', e=> e.stopPropagation());
+        lightEdit.addEventListener('input', (e)=>{
+          setlist[+e.target.dataset.i].light = e.target.value;
+        });
+      }
+      const trackInput = slot.querySelector('.track-input');
+      if(trackInput){
+        trackInput.addEventListener('click', e=> e.stopPropagation());
+        trackInput.addEventListener('input', (e)=>{
+          setlist[+e.target.dataset.i].track = e.target.value;
+        });
+      }
+      const mcInput = slot.querySelector('.mc-time-input');
+      if(mcInput){
+        mcInput.addEventListener('click', e=> e.stopPropagation());
+        mcInput.addEventListener('change', (e)=>{
+          const idx = +e.target.dataset.i;
+          const val = e.target.value.trim();
+          const m = val.match(/^(\d+):(\d{2})$/);
+          if(m){
+            setlist[idx].time = +m[1]*60 + +m[2];
+            setlist[idx].locked = true; // 手動設定→逆算スキップ
+            renderAll();
+          } else {
+            e.target.value = toMMSS(setlist[idx].time);
+          }
+        });
+      }
+      slot.addEventListener('dragstart', (e)=>{
+        dragIndex = i;
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      slot.addEventListener('dragover', (e)=>{
+        e.preventDefault();
+        slot.classList.add('drag-over');
+      });
+      slot.addEventListener('dragleave', ()=> slot.classList.remove('drag-over'));
+      slot.addEventListener('drop', (e)=>{
+        e.preventDefault();
+        slot.classList.remove('drag-over');
+        const dropIndex = +slot.dataset.i;
+        if(dragIndex===null || dragIndex===dropIndex) return;
+        const moved = setlist.splice(dragIndex,1)[0];
+        setlist.splice(dropIndex,0,moved);
+        dragIndex = null;
+        renderAll();
+      });
+
+      // タッチ操作での並び替え（ハンドルボタン限定）
+      const handle = slot.querySelector('.drag-handle');
+      if(handle){
+        handle.addEventListener('touchstart', (e)=>{
+          dragIndex = i;
+          slot.classList.add('drag-over');
+        }, {passive:true});
+        handle.addEventListener('touchmove', (e)=>{
+          e.preventDefault();
+          const touch = e.touches[0];
+          const el = document.elementFromPoint(touch.clientX, touch.clientY);
+          const target = el && el.closest('.slot[data-i]');
+          document.querySelectorAll('.slot.drag-over').forEach(s=> s !== slot && s.classList.remove('drag-over'));
+          if(target && target !== slot) target.classList.add('drag-over');
+        }, {passive:false});
+        handle.addEventListener('touchend', (e)=>{
+          slot.classList.remove('drag-over');
+          const touch = e.changedTouches[0];
+          const el = document.elementFromPoint(touch.clientX, touch.clientY);
+          const target = el && el.closest('.slot[data-i]');
+          document.querySelectorAll('.slot.drag-over').forEach(s=> s.classList.remove('drag-over'));
+          if(target && dragIndex !== null){
+            const dropIndex = +target.dataset.i;
+            if(dropIndex !== dragIndex){
+              const moved = setlist.splice(dragIndex,1)[0];
+              setlist.splice(dropIndex,0,moved);
+            }
+          }
+          dragIndex = null;
+          renderAll();
+        });
+      }
+      box.appendChild(slot);
+    });
+  }
+
+  // 固定：退場MC（任意で削除可・時間手動入力可）
+  const exitSlot = document.createElement('div');
+  exitSlot.className = 'slot fixed' + (useExitMC ? '' : ' optional-fixed disabled-fixed');
+  exitSlot.innerHTML = `
+    <div class="idx">MC</div>
+    <div class="title" style="${useExitMC?'':'text-decoration:line-through;color:var(--text-dim)'}">退場MC</div>
+    <input type="text" class="mc-time-input" id="exitTimeInput" value="${toMMSS(EXIT_MC_SEC)}" title="時間を手入力(例:0:30)" ${!useExitMC?'disabled':''}>
+    <button class="toggle-fixed-btn${useExitMC?' active':''}" id="toggleExitBtn">${useExitMC?'使用中':'除外中'}</button>
+  `;
+  exitSlot.querySelector('#toggleExitBtn').addEventListener('click', ()=>{
+    useExitMC = !useExitMC;
+    renderAll();
+  });
+  const exitInput = exitSlot.querySelector('#exitTimeInput');
+  exitInput.addEventListener('click', e=> e.stopPropagation());
+  exitInput.addEventListener('change', (e)=>{
+    const m = e.target.value.trim().match(/^(\d+):(\d{2})$/);
+    if(m){ EXIT_MC_SEC = +m[1]*60 + +m[2]; exitLocked = true; renderAll(); }
+    else { e.target.value = toMMSS(EXIT_MC_SEC); }
+  });
+  box.appendChild(exitSlot);
+
+  updateSummary();
+}
+
+function updateSummary(){
+  const targetMin = +document.getElementById('targetMin').value || 0;
+  const targetSec = targetMin*60;
+  document.getElementById('targetDisp').textContent = toMMSS(targetSec);
+
+  const songsAndMcSec = setlist.reduce((a,b)=>a+b.time,0);
+  const total = getActiveSESec() + songsAndMcSec + getActiveExitSec();
+  document.getElementById('totalTime').textContent = toMMSS(total);
+
+  const remain = targetSec - total;
+  const remainEl = document.getElementById('remain');
+  remainEl.textContent = (remain<0?'-':'') + toMMSS(Math.abs(remain));
+  if(remain < 0 || remain > 30){
+    remainEl.className = 'ng';
+  } else {
+    remainEl.className = 'ok';
+  }
+}
+
+// ベース名ごとに候補を組み立てる（通常版・PRIORITY版＋ショート版も含める）
+function buildCandidatePool(){
+  const groups = {};
+  DB.forEach(song=>{
+    const base = baseTitle(song.t);
+    if(!groups[base]) groups[base] = [];
+    groups[base].push(song);
+  });
+
+  const pool = [];
+  Object.keys(groups).forEach(base=>{
+    const variants = groups[base];
+    // 通常版（またはPRIORITY版）を選ぶ
+    let primary;
+    if(PRIORITY_BASE.includes(base)){
+      primary = variants.find(v=>v.t.startsWith('イントロ/')||v.t.startsWith('ドラムループ/')) || variants[0];
+    } else {
+      primary = variants.find(v=>!v.t.includes('【ショート】') && !v.t.startsWith('イントロ/') && !v.t.startsWith('ドラムループ/')) || variants[0];
+    }
+    pool.push({...primary, _base: base});
+
+    // ショート版があれば別エントリとして追加（同一baseとしてマーク）
+    const shorts = variants.filter(v=>
+      v !== primary &&
+      v.t.includes('【ショート】') &&
+      !v.t.startsWith('イントロ/') &&
+      !v.t.startsWith('ドラムループ/')
+    );
+    shorts.forEach(s=> pool.push({...s, _base: base}));
+  });
+
+  // 確率フィルタ
+  const mainPool = pool.filter(s => isMain(s) && !ZERO_PROB_BASE.has(s._base));
+  const henkyokuPool = pool.filter(s => isHenkyoku(s) && !ZERO_PROB_BASE.has(s._base));
+
+  // メイン曲はランダムシャッフル（均等確率）
+  for(let i = mainPool.length-1; i > 0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [mainPool[i], mainPool[j]] = [mainPool[j], mainPool[i]];
+  }
+
+  // 変化球曲は7%で候補入り
+  const activeHenkyoku = henkyokuPool.filter(()=> Math.random() < HENKYOKU_PROB);
+
+  return [...mainPool, ...activeHenkyoku];
+}
+
+function autoGenerate(){
+  const targetMin = +document.getElementById('targetMin').value || 0;
+  const targetSec = targetMin*60;
+  const mcCount = Math.max(0, Math.floor(+document.getElementById('mcCount').value || 0));
+  const MC_TARGET = 120; // MCの目標時間(秒) = 約2分
+  const MC_MIN = 60;    // 最短1分
+  const MC_MAX = 150;   // 最長2分30秒
+  const budget = targetSec - getActiveSESec() - getActiveExitSec();
+  const reserve = mcCount * MC_TARGET; // MC分を約2分で確保
+
+  const pool = buildCandidatePool();
+  const selected = [];
+  const usedBases = new Set(); // 同一曲の重複防止
+  let runningSec = 0;
+
+  pool.forEach(song=>{
+    const base = song._base || baseTitle(song.t);
+    if(usedBases.has(base)) return; // 同一曲の別バリエーションはスキップ
+    if(selected.length===0 && (song.t.startsWith('イントロ/')||song.t.startsWith('ドラムループ/'))){
+      return;
+    }
+    const sec = toSec(song.time);
+    if(runningSec + sec <= budget - reserve){
+      selected.push({type:'song', t:song.t, time:sec, light:song.light||'', onkyo:song.onkyo||'', kikkake:'音先', remark:'', id:Date.now()+Math.random()});
+      usedBases.add(base);
+      runningSec += sec;
+    }
+  });
+
+  // MC時間を60〜150秒の範囲に収める
+  const mcTotal = Math.max(0, budget - runningSec);
+  const perMCRaw = mcCount > 0 ? Math.floor(mcTotal / mcCount) : 0;
+  const perMC = Math.min(MC_MAX, Math.max(MC_MIN, perMCRaw));
+
+  setlist = [];
+
+  if(mcCount > 0 && selected.length > 0){
+    const mcTimes = Array.from({length:mcCount}, ()=> perMC);
+    // 曲をmcCount+1個のセグメントに均等配置
+    const segments = mcCount + 1;
+    const base2 = Math.floor(selected.length / segments);
+    let extra = selected.length % segments;
+    let songIdx = 0;
+    for(let seg=0; seg<segments; seg++){
+      let count = base2 + (seg < extra ? 1 : 0);
+      for(let k=0;k<count;k++){
+        const s = selected[songIdx++];
+        // セグメントの先頭（MC直後）は曲振り、それ以外は音先
+        if(seg > 0 && k === 0) s.kikkake = '曲振り';
+        setlist.push(s);
+      }
+      if(seg < mcCount){
+        setlist.push({type:'mc', t:'MC', time:mcTimes[seg], remark:'', onkyo:'', light:'', id:Date.now()+Math.random()});
+      }
+    }
+  } else {
+    setlist = selected;
+  }
+
+  renderAll();
+}
+
+function renderAll(){
+  renderSongList();
+  renderSetlist();
+  updateCdMode();
+}
+
+document.getElementById('excelBtn').addEventListener('click', async ()=>{
+  const btn = document.getElementById('excelBtn');
+  btn.textContent = '⏳ 生成中…';
+  btn.disabled = true;
+
+  // SheetJSをCDNから動的読み込み
+  if(!window.XLSX){
+    await new Promise((resolve, reject)=>{
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      s.onload = resolve;
+      s.onerror = ()=> reject(new Error('SheetJS読み込み失敗'));
+      document.head.appendChild(s);
+    });
+  }
+
+  const date      = document.getElementById('eventDate').value;
+  const venue     = document.getElementById('venueName').value.trim() || '未定';
+  const eventName = document.getElementById('eventName').value.trim() || '未定';
+  const micCount  = document.getElementById('micCount').value.trim() || '未定';
+  const onkyoMethod = document.getElementById('onkyoMethod').value.trim() || '未定';
+  const outputJack  = document.getElementById('outputJack').value.trim() || '';
+  const generalRequest = document.getElementById('generalRequest').value.trim();
+  const isCd = onkyoMethod === 'CD';
+
+  const dateStr = date ? date.replace(/-/g,'/') : '　/　/　';
+  const total = getActiveSESec() + setlist.reduce((a,b)=>a+b.time,0) + getActiveExitSec();
+
+  // ─── データ行を組み立て ───
+  const aoa = []; // array of arrays
+  aoa.push([`日程：${dateStr}`, '', '', '', '', '', '']);
+  aoa.push(['SET LIST', '', '', '', '', '', '']);
+  aoa.push(['出演者', GROUP_NAME || '', '', '', '会場名', venue, '']);
+  aoa.push(['イベント名', eventName, '', '', '', '', '']);
+  aoa.push(['マイク本数', micCount, '音出し', onkyoMethod, '出力端子', outputJack, '']);
+  if(generalRequest) aoa.push(['要望', generalRequest, '', '', '', '', '']);
+  aoa.push([]); // 空行
+
+  // テーブルヘッダー
+  aoa.push(['曲数', 'タイトル', 'キッカケ', 'TIME', '音響要望', '照明要望', '備考']);
+
+  // SE行
+  if(useStartSE){
+    aoa.push(['SE', '【 SE 】', '音先', toMMSS(SE_SEC), '', 'クール→ポップ', '']);
+  }
+
+  // 曲・MC
+  let n = 1;
+  setlist.forEach(item=>{
+    if(item.type==='mc'){
+      const mcTitle = item.remark ? `【MC】（${item.remark}）` : '【MC】';
+      aoa.push([n, mcTitle, '', toMMSS(item.time), item.onkyo||'', item.light||'', '']);
+    } else {
+      const trackLabel = isCd && item.track ? `${n}【TR.${item.track}】` : n;
+      aoa.push([trackLabel, item.t, item.kikkake||'', toMMSS(item.time), item.onkyo||'', item.light||'', item.remark||'']);
+    }
+    n++;
+  });
+
+  // 退場MC
+  if(useExitMC){
+    aoa.push([n, '【退場MC】', '', toMMSS(EXIT_MC_SEC), '', '', '']);
+  }
+
+  aoa.push([]); // 空行
+  aoa.push(['', '', '', '', '', `合計時間　${toMMSS(total)}`, '']);
+
+  // ─── ワークブック生成 ───
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+  // 列幅設定
+  ws['!cols'] = [
+    {wch:10},  // 曲数
+    {wch:30},  // タイトル
+    {wch:8},   // キッカケ
+    {wch:7},   // TIME
+    {wch:24},  // 音響要望
+    {wch:18},  // 照明要望
+    {wch:20},  // 備考
+  ];
+
+  XLSX.utils.book_append_sheet(wb, ws, 'SET LIST');
+
+  // ファイルダウンロード
+  const dateFile = date ? date.replace(/-/g,'') : 'setlist';
+  XLSX.writeFile(wb, `${(GROUP_NAME||'').replace(/[\\/:*?"<>|]/g,'_')}_セトリ_${dateFile}.xlsx`);
+
+  btn.textContent = '📊 Excel出力';
+  btn.disabled = false;
+});
+
+function updateCdMode(){
+  const isCd = document.getElementById('onkyoMethod').value === 'CD';
+  document.body.classList.toggle('cd-mode', isCd);
+  // トラック入力欄をCDモード時のみ表示（JS直接制御で確実に）
+  document.querySelectorAll('.track-input').forEach(el=>{
+    el.style.display = isCd ? 'inline-block' : 'none';
+  });
+  // 「続けて」オプションをCDモード時のみ表示
+  document.querySelectorAll('.kikkake-select .cd-only').forEach(opt=>{
+    opt.style.display = isCd ? '' : 'none';
+  });
+}
+document.getElementById('onkyoMethod').addEventListener('change', updateCdMode);
+document.getElementById('targetMin').addEventListener('input', updateSummary);
+updateCdMode();
+document.getElementById('autoGenBtn').addEventListener('click', autoGenerate);
+
+document.getElementById('textInputToggleBtn').addEventListener('click', ()=>{
+  const wrap = document.getElementById('textInputWrap');
+  wrap.style.display = wrap.style.display === 'none' ? 'block' : 'none';
+});
+
+// DB検索用：表記ゆれを吸収して曲を探す（イントロ/ドラムループ/ショートなどのバリエーションを正しく判定）
+function findSongByText(text){
+  const raw = text.trim();
+  if(!raw) return null;
+  const clean = raw.replace(/\s+/g,'');
+
+  // 1. 完全一致
+  let song = DB.find(s => s.t.replace(/\s+/g,'') === clean);
+  if(song) return song;
+
+  // 2. ベースタイトルが一致する候補の中から、入力文中のキーワードでバリエーションを判定
+  const cleanBase = baseTitle(clean);
+  const candidates = DB.filter(s => baseTitle(s.t) === cleanBase);
+  if(candidates.length){
+    const wantsShort = /ショート|short/i.test(raw);
+    const wantsIntro = /イントロ|intro/i.test(raw);
+    const wantsLoop  = /ドラムループ|drumloop|loop/i.test(raw);
+    const pick = candidates.find(s=>{
+      const isShort = s.t.includes('【ショート】');
+      const isIntro = s.t.startsWith('イントロ/');
+      const isLoop  = s.t.startsWith('ドラムループ/');
+      if(wantsIntro) return isIntro && (wantsShort ? isShort : !isShort);
+      if(wantsLoop)  return isLoop  && (wantsShort ? isShort : !isShort);
+      if(wantsShort) return isShort && !isIntro && !isLoop;
+      return !isShort && !isIntro && !isLoop;
+    });
+    if(pick) return pick;
+    return candidates[0];
+  }
+
+  // 3. 部分一致（最も文字数が長く一致する候補＝最も具体的なバリエーションを優先）
+  const partial = DB.filter(s => {
+    const st = s.t.replace(/\s+/g,'');
+    return st.includes(clean) || clean.includes(st);
+  });
+  if(partial.length){
+    partial.sort((a,b)=> b.t.replace(/\s+/g,'').length - a.t.replace(/\s+/g,'').length);
+    return partial[0];
+  }
+  return null;
+}
+
+// 「曲名　きっかけ」のように、きっかけ列を含む行からタイトル部分のみを取り出す
+// 行から タイトル・きっかけ・タイム を抽出
+function extractTitleKikkakeTime(line){
+  const KIKKAKE_WORDS = ['音先','曲振り','板付','続けて'];
+  const TIME_RE = /\s*(\d+):(\d{2})\s*$/; // 末尾のタイム
+  const KIKKAKE_RE = new RegExp(`[\\s　](${KIKKAKE_WORDS.join('|')})\\s*$`);
+
+  // 先頭のナンバリングを除去（スラッシュを含む日付行は除く）
+  let s = line;
+  if(!/^\d{1,4}\/\d/.test(line)){
+    s = line
+      .replace(/^[\(（]?\d+[\)）\.．\s　。、]*/,'')
+      .replace(/^[①-⑳㉑-㊿]+[\s　]*/,'')
+      .trim();
+  } else {
+    s = line.trim();
+  }
+
+  if(!s) return { title: '', kikkake: null, time: null };
+
+  let title = s, kikkake = null, time = null;
+
+  // 末尾のタイムを抽出（あれば）
+  const timeMatch = title.match(TIME_RE);
+  if(timeMatch){
+    time = +timeMatch[1]*60 + +timeMatch[2];
+    title = title.slice(0, timeMatch.index).trim();
+  }
+
+  // 末尾のきっかけ語を抽出（あれば）
+  const kikkakeMatch = title.match(KIKKAKE_RE);
+  if(kikkakeMatch){
+    kikkake = kikkakeMatch[1];
+    title = title.slice(0, kikkakeMatch.index).trim();
+  }
+
+  return { title: title.trim(), kikkake, time };
+}
+
+document.getElementById('buildFromTextBtn').addEventListener('click', ()=>{
+  const raw = document.getElementById('textInput').value;
+  const lines = raw.split('\n').map(l=>l.trim()).filter(l=>l.length>0);
+  const newSetlist = [];
+  const usedBase = new Set();
+
+  // ─── ヘッダー行の解析（曲/MC/SEが来る前の行を日付・会場名・イベント名として解析）
+  const isSongOrMcLine = (l)=>{
+    if(/^合計タイム|^登場SE|^退場MC|^SE\b|^【\s*SE\s*】/.test(l)) return true;
+    if(/^MC\b/i.test(l)) return true;
+    if(/^[①-⑳㉑-㊿]/.test(l)) return true;
+    if(/^[\(（]?\d+[\)）\.．]/.test(l)) return true;
+    return false;
+  };
+  const DATE_RE = /^(\d{4}[\/\-])?(\d{1,2})[\/\-](\d{1,2})$/;
+
+  let headerLines = [];
+  for(const l of lines){
+    if(isSongOrMcLine(l)) break;
+    headerLines.push(l);
+  }
+
+  // ヘッダーから日付・会場名・イベント名を抽出
+  const dateEl    = document.getElementById('eventDate');
+  const venueEl   = document.getElementById('venueName');
+  const eventEl   = document.getElementById('eventName');
+  let nonDateHeaders = [];
+
+  headerLines.forEach(l=>{
+    const m = l.match(DATE_RE);
+    if(m){
+      // 日付: YYYY/M/D or M/D
+      const year  = m[1] ? parseInt(m[1]) : new Date().getFullYear();
+      const month = parseInt(m[2]);
+      const day   = parseInt(m[3]);
+      const pad   = n=> String(n).padStart(2,'0');
+      dateEl.value = `${year}-${pad(month)}-${pad(day)}`;
+    } else {
+      nonDateHeaders.push(l);
+    }
+  });
+
+  if(nonDateHeaders.length >= 1) venueEl.value  = nonDateHeaders[0];
+  if(nonDateHeaders.length >= 2) eventEl.value  = nonDateHeaders[1];
+
+  let afterMc = false; // MC直後フラグ
+
+  lines.forEach(line=>{
+    // 合計タイム行・SE行・退場MC行はスキップ
+    if(/^合計タイム|^登場SE|^退場MC/.test(line)) return;
+    // SEと認識できる行もスキップ（「SE」単体や「【SE】」など）
+    if(/^SE\b|^【\s*SE\s*】/.test(line.trim())) return;
+    // 日付行をスキップ（例: 7/22, 2026/7/22）
+    if(/^\d{1,4}\/\d{1,2}(\/\d{1,2})?$/.test(line.trim())) return;
+    // 空行スキップ
+    if(!line.trim()) return;
+
+    // MC行
+    if(/^MC\b/i.test(line)){
+      const timeMatch = line.match(/(\d+):(\d{2})/);
+      const time = timeMatch ? (+timeMatch[1]*60 + +timeMatch[2]) : 120;
+      const locked = !!timeMatch;
+      const remarkMatch = line.match(/[（(]([^）)]+)[）)]/);
+      const remark = remarkMatch ? remarkMatch[1].trim() : '';
+      newSetlist.push({type:'mc', t:'MC', time, locked, remark, onkyo:'', light:'', id:Date.now()+Math.random()});
+      afterMc = true; // 次の曲は曲振りをデフォルトに
+      return;
+    }
+
+    const { title, kikkake, time } = extractTitleKikkakeTime(line);
+    if(!title) return;
+
+    // MC直後でkikkake未指定なら「曲振り」をデフォルト
+    const defaultKikkake = afterMc ? '曲振り' : '音先';
+    afterMc = false;
+
+    const song = findSongByText(title);
+    if(song){
+      const base = baseTitle(song.t);
+      if(usedBase.has(base)) return;
+      usedBase.add(base);
+      newSetlist.push({
+        type:'song', t:song.t, time:toSec(song.time),
+        light:song.light||'', onkyo:song.onkyo||'', kikkake: kikkake || defaultKikkake, remark:'',
+        id:Date.now()+Math.random()
+      });
+    } else {
+      const hasNumber = /^[①-⑳㉑-㊿]|^[\(（]?\d+[\)）\.．]/.test(line.trim());
+      if(hasNumber || time || kikkake){
+        newSetlist.push({
+          type:'custom', t:title, time: time || 0,
+          kikkake: kikkake || defaultKikkake, remark:'', light:'', onkyo:'',
+          id:Date.now()+Math.random()
+        });
+      }
+    }
+  });
+
+  setlist = newSetlist;
+  document.getElementById('textInputWarning').textContent = '';
+  renderAll();
+});
+
+document.getElementById('addMcBtn').addEventListener('click', ()=>{
+  setlist.push({type:'mc', t:'MC', time:120, remark:'', onkyo:'', light:'', id:Date.now()+Math.random()});
+  renderAll();
+});
+
+document.getElementById('addCustomBtn').addEventListener('click', ()=>{
+  setlist.push({type:'custom', t:'', time:0, kikkake:getDefaultKikkake(setlist.length-1), remark:'', light:'', onkyo:'', id:Date.now()+Math.random()});
+  renderAll();
+});
+
+function showSaveMsg(msg){
+  const el = document.getElementById('saveMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(()=> el.style.display='none', 2500);
+}
+
+document.getElementById('saveBtn').addEventListener('click', ()=>{
+  const data = {
+    setlist,
+    useStartSE, useExitMC, SE_SEC, EXIT_MC_SEC,
+    date: document.getElementById('eventDate').value,
+    venue: document.getElementById('venueName').value,
+    eventName: document.getElementById('eventName').value,
+    targetMin: document.getElementById('targetMin').value,
+    mcCount: document.getElementById('mcCount').value,
+    micCount: document.getElementById('micCount').value,
+    onkyoMethod: document.getElementById('onkyoMethod').value,
+    outputJack: document.getElementById('outputJack').value,
+    generalRequest: document.getElementById('generalRequest').value,
+  };
+  try{
+    localStorage.setItem(saveKey(), JSON.stringify(data));
+    showSaveMsg('✓ 一時保存しました');
+  }catch(e){
+    showSaveMsg('⚠ 保存に失敗しました');
+  }
+});
+
+document.getElementById('loadBtn').addEventListener('click', ()=>{
+  try{
+    const raw = localStorage.getItem(saveKey());
+    if(!raw){ showSaveMsg('⚠ 保存データが見つかりません'); return; }
+    const data = JSON.parse(raw);
+    setlist = data.setlist || [];
+    useStartSE = data.useStartSE ?? true;
+    useExitMC = data.useExitMC ?? true;
+    SE_SEC = data.SE_SEC ?? 60;
+    EXIT_MC_SEC = data.EXIT_MC_SEC ?? 30;
+    if(data.date) document.getElementById('eventDate').value = data.date;
+    if(data.venue) document.getElementById('venueName').value = data.venue;
+    if(data.eventName) document.getElementById('eventName').value = data.eventName;
+    if(data.targetMin) document.getElementById('targetMin').value = data.targetMin;
+    if(data.mcCount) document.getElementById('mcCount').value = data.mcCount;
+    if(data.micCount) document.getElementById('micCount').value = data.micCount;
+    if(data.onkyoMethod) document.getElementById('onkyoMethod').value = data.onkyoMethod;
+    if(data.outputJack) document.getElementById('outputJack').value = data.outputJack;
+    if(data.generalRequest) document.getElementById('generalRequest').value = data.generalRequest;
+    renderAll();
+    showSaveMsg('✓ 読み込みました');
+  }catch(e){
+    showSaveMsg('⚠ 読み込みに失敗しました');
+  }
+});
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  setlist = [];
+  document.getElementById('outputWrap').innerHTML = '';
+  document.getElementById('textOutputWrap').style.display = 'none';
+  document.getElementById('printBtn').style.display = 'none';
+
+  renderAll();
+});
+
+function escapeHtml(s){
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+document.getElementById('genBtn').addEventListener('click', ()=>{
+  const date = document.getElementById('eventDate').value;
+  const dateStr = date ? date.replace(/-/g,'/') : '　/　/　';
+  const venue = document.getElementById('venueName').value.trim() || '未定';
+  const eventName = document.getElementById('eventName').value.trim() || '未定';
+  const micCount = document.getElementById('micCount').value.trim() || '未定';
+  const onkyoMethod = document.getElementById('onkyoMethod').value.trim() || '未定';
+  const outputJack = document.getElementById('outputJack').value.trim() || '未定';
+  const generalRequest = document.getElementById('generalRequest').value.trim();
+
+  let rows = '';
+  // SE行（使用中の場合のみ出力）
+  if(useStartSE){
+    rows += `
+    <tr>
+      <td class="num">SE</td>
+      <td class="ttl">【 SE 】</td>
+      <td>音先</td>
+      <td>${toMMSS(SE_SEC)}</td>
+      <td></td>
+      <td>クール→ポップ</td>
+      <td></td>
+    </tr>`;
+  }
+
+  const isCd = onkyoMethod === 'CD';
+
+  let n = 1;
+  setlist.forEach(item=>{
+    if(item.type==='mc'){
+      const mcTitle = item.remark ? `【MC】（${escapeHtml(item.remark)}）` : '【MC】';
+      rows += `
+        <tr>
+          <td class="num">${n}</td>
+          <td class="ttl">${mcTitle}</td>
+          <td></td>
+          <td>${toMMSS(item.time)}</td>
+          <td class="onkyo">${escapeHtml(item.onkyo||'')}</td>
+          <td class="light">${escapeHtml(item.light||'')}</td>
+          <td class="remark"></td>
+        </tr>`;
+    } else {
+      const trackLabel = isCd && item.track ? `【TR.${escapeHtml(item.track)}】` : '';
+      const numCell = `${n}${trackLabel}`;
+      rows += `
+        <tr>
+          <td class="num">${numCell}</td>
+          <td class="ttl">${escapeHtml(item.t)}</td>
+          <td>${escapeHtml(item.kikkake||'')}</td>
+          <td>${toMMSS(item.time)}</td>
+          <td class="onkyo">${escapeHtml(item.onkyo||'')}</td>
+          <td class="light">${escapeHtml(item.light||'')}</td>
+          <td class="remark">${escapeHtml(item.remark||'')}</td>
+        </tr>`;
+    }
+    n++;
+  });
+  // 退場MC行（使用中の場合のみ出力）
+  if(useExitMC){
+    rows += `
+    <tr>
+      <td class="num">${n}</td>
+      <td class="ttl">【退場MC】</td>
+      <td></td>
+      <td>${toMMSS(EXIT_MC_SEC)}</td>
+      <td></td>
+      <td></td>
+      <td></td>
+    </tr>`;
+  }
+
+  const total = getActiveSESec() + setlist.reduce((a,b)=>a+b.time,0) + getActiveExitSec();
+
+  const html = `
+  <div class="setlist-doc">
+    <div class="doc-date">日程： ${dateStr}</div>
+    <div class="doc-title">SET LIST</div>
+    <table class="doc-head">
+      <tr>
+        <td class="lbl">出演者</td>
+        <td class="val" colspan="3">${escapeHtml(GROUP_NAME)}</td>
+        <td class="lbl">会場名</td>
+        <td class="val">${escapeHtml(venue)}</td>
+      </tr>
+      <tr>
+        <td class="lbl">イベント名</td>
+        <td class="val" colspan="5">${escapeHtml(eventName)}</td>
+      </tr>
+      <tr>
+        <td class="lbl">マイク本数</td>
+        <td class="val">${escapeHtml(micCount)}</td>
+        <td class="lbl">音出し</td>
+        <td class="val">${escapeHtml(onkyoMethod)}</td>
+        <td class="lbl">出力端子</td>
+        <td class="val">${escapeHtml(outputJack)}</td>
+      </tr>
+      ${generalRequest ? `<tr><td class="lbl">要望</td><td class="val" colspan="5" style="white-space:pre-line;">${escapeHtml(generalRequest)}</td></tr>` : ''}
+    </table>
+    <table class="doc-table">
+      <thead>
+        <tr>
+          <th>曲数</th><th>タイトル</th><th>キッカケ</th><th>TIME</th><th>音響要望</th><th>照明要望</th><th>備考</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="doc-total">合計時間　${toMMSS(total)}</div>
+    <div class="doc-mic">
+      <div class="doc-mic-label">マイク番号</div>
+      ${MIC_IMG ? `<img src="${MIC_IMG}" alt="マイク番号">` : ""}
+    </div>
+    <div class="doc-footer">
+      <div class="doc-footer-spacer"></div>
+      <div class="doc-thanks">宜しくお願い致します！</div>
+      ${LOGO_IMG ? `<img class="doc-logo-img" src="${LOGO_IMG}" alt="${escapeHtml(GROUP_NAME)}">` : ""}
+    </div>
+  </div>`;
+
+  document.getElementById('outputWrap').innerHTML = html;
+  document.getElementById('printBtn').style.display = 'inline-block';
+
+  autoFitTableText();
+});
+
+// セル内テキストが1行に収まるよう、はみ出す場合だけ自動でフォントサイズを縮小
+// （音響要望・照明要望・備考は改行を許容するため対象外）
+function autoFitTableText(){
+  const cells = document.querySelectorAll('.doc-table td:not(.onkyo):not(.light):not(.remark), .doc-table th');
+  cells.forEach(cell=>{
+    let size = parseFloat(getComputedStyle(cell).fontSize);
+    let guard = 0;
+    while(cell.scrollWidth > cell.clientWidth + 1 && size > 6 && guard < 20){
+      size -= 0.5;
+      cell.style.fontSize = size + 'px';
+      guard++;
+    }
+  });
+}
+
+// 印刷用の別ウィンドウ／ダウンロードHTML内でも、実際の表示幅に合わせて
+// 文字サイズを再計算してからprint()するための埋め込み用スクリプト
+const AUTOFIT_SCRIPT = `
+function autoFitTableText(){
+  var cells = document.querySelectorAll('.doc-table td:not(.onkyo):not(.light):not(.remark), .doc-table th');
+  cells.forEach(function(cell){
+    cell.style.fontSize = '';
+    var size = parseFloat(getComputedStyle(cell).fontSize);
+    var guard = 0;
+    while(cell.scrollWidth > cell.clientWidth + 1 && size > 6 && guard < 30){
+      size -= 0.5;
+      cell.style.fontSize = size + 'px';
+      guard++;
+    }
+  });
+}
+window.fitAndPrintReady = function(){ autoFitTableText(); };
+`;
+
+document.getElementById('kanpeBtn').addEventListener('click', ()=>{
+  const win = window.open('', '_blank');
+  if(!win){ alert('ポップアップがブロックされています。許可してから再度お試しください。'); return; }
+  win.document.open();
+
+  let rows = '';
+  setlist.forEach(item=>{
+    if(item.type==='song' || item.type==='custom'){
+      // バージョン名を抽出してタイトル横に表示
+      let base = item.t;
+      let ver = '';
+      if(base.startsWith('ドラムループ/')){ ver='ドラムループ'; base=base.slice('ドラムループ/'.length); }
+      else if(base.startsWith('イントロ/')){ ver='イントロ'; base=base.slice('イントロ/'.length); }
+      if(base.endsWith('【ショート】')){ ver=(ver?ver+' / ':'')+'ショート'; base=base.slice(0,-6); }
+      const verHtml = ver ? `<span class="kanpe-ver">[${ver}]</span> ` : '';
+      const kik = item.kikkake ? `（${item.kikkake}）` : '';
+      const note = item.remark ? `<span class="kanpe-note">　${escapeHtml(item.remark)}</span>` : '';
+      rows += `<div class="kanpe-row kanpe-song">${verHtml}${escapeHtml(base)}${escapeHtml(kik)}${note}</div>`;
+    } else if(item.type==='mc'){
+      const memo = item.remark ? `（${item.remark}）` : '';
+      rows += `<div class="kanpe-row kanpe-mc">MC${escapeHtml(memo)}</div>`;
+    }
+  });
+  if(useExitMC) rows += `<div class="kanpe-row kanpe-mc">退場MC</div>`;
+
+  win.document.write(`<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>カンペ</title>
+<style>
+*{ box-sizing:border-box; margin:0; padding:0; }
+html, body{
+  background:#000;
+  color:#fff;
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif;
+  min-height:100%;
+}
+@page{ size:A4 portrait; margin:0; }
+body{ padding:10mm; background:#000; }
+.back-btn{
+  display:inline-block;
+  margin-bottom:12px;
+  padding:8px 18px;
+  background:#333;
+  color:#fff;
+  border:none;
+  border-radius:8px;
+  font-size:16px;
+  font-weight:700;
+  cursor:pointer;
+}
+@media print{ .back-btn{ display:none; } }
+.kanpe-list{ display:flex; flex-direction:column; gap:6px; }
+.kanpe-row{
+  font-size:28px;
+  font-weight:900;
+  padding:8px 14px;
+  border-radius:6px;
+  line-height:1.3;
+  letter-spacing:.03em;
+  word-break:break-all;
+}
+.kanpe-song{ color:#FFD700; }
+.kanpe-mc{ color:#FF4444; }
+.kanpe-note{ font-size:20px; font-weight:700; color:#aaa; margin-left:8px; }
+.kanpe-ver{ display:inline; font-size:16px; font-weight:700; color:#FFA500; margin-right:4px; }
+@media print{
+  html,body{ background:#000 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+}
+</style>
+</head>
+<body>
+<button class="back-btn" onclick="window.close()">← 戻る</button>
+<div class="kanpe-list">${rows}</div>
+</body>
+</html>`);
+  win.document.close();
+  setTimeout(()=>{ try{ win.focus(); win.print(); }catch(e){} }, 400);
+});
+
+document.getElementById('printBtn').addEventListener('click', ()=>{
+  const content = document.getElementById('outputWrap').innerHTML;
+  if(!content.trim()){ return; }
+  const styles = Array.from(document.querySelectorAll('style')).map(s=>s.outerHTML).join('\n');
+  let win;
+  try{
+    win = window.open('', '_blank');
+  }catch(e){
+    win = null;
+  }
+  if(!win || win.closed || typeof win.closed === 'undefined'){
+    alert('印刷用の新しいタブを開けませんでした。\n\nこの画面がブラウザに直接表示されている場合は、ブラウザのアドレスバー付近に出ているポップアップブロックの通知から「許可」を選んでもう一度お試しください。\n\nClaudeのチャット内プレビューで開いている場合は、一度ファイルをダウンロードしてブラウザで直接開いてからお試しください。');
+    return;
+  }
+  win.document.open();
+  win.document.write(`
+    <!DOCTYPE html>
+    <html lang="ja">
+    <head>
+      <meta charset="UTF-8">
+      <title>セットリスト</title>
+      ${styles}
+      <style>
+        body{ margin:0; padding:8px; background:#fff; height:auto !important; overflow:hidden !important; }
+        html{ height:auto !important; overflow:hidden !important; }
+        .pdf-back-btn{
+          display:inline-block; margin-bottom:10px;
+          padding:8px 18px; background:#333; color:#fff;
+          border:none; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer;
+        }
+        @media print{ .pdf-back-btn{ display:none !important; } }
+      </style>
+    </head>
+    <body>
+    <button class="pdf-back-btn" onclick="window.close()">← 戻る</button>
+    ${content}
+    <script>${AUTOFIT_SCRIPT}<\/script>
+    </body>
+    </html>
+  `);
+  win.document.close();
+  const runAndPrint = () => {
+    try{ win.fitAndPrintReady && win.fitAndPrintReady(); }catch(e){}
+    win.focus();
+    win.print();
+  };
+  win.onload = runAndPrint;
+  // onloadが発火しないケースに備えた保険
+  setTimeout(runAndPrint, 700);
+});
+
+
+document.getElementById('textGenBtn').addEventListener('click', ()=>{
+  const date = document.getElementById('eventDate').value;
+  const venue = document.getElementById('venueName').value.trim();
+  const eventName = document.getElementById('eventName').value.trim();
+
+  let lines = [];
+  if(date){
+    const parts = date.split('-');
+    const m = parseInt(parts[1], 10);
+    const d = parseInt(parts[2], 10);
+    lines.push(`${m}/${d}`);
+  }
+  if(venue) lines.push(venue);
+  if(eventName) lines.push(eventName);
+  if(date || venue || eventName) lines.push('');
+
+  if(useStartSE) lines.push(`SE　登場SE　${toMMSS(SE_SEC)}`);
+
+  const circledNums = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩','⑪','⑫','⑬','⑭','⑮','⑯','⑰','⑱','⑲','⑳'];
+  let songNum = 1;
+  setlist.forEach(item=>{
+    if(item.type==='mc'){
+      lines.push(''); // MC前に空行
+      const mcMemo = item.remark ? `（${item.remark}）` : '';
+      lines.push(`MC${mcMemo}　${toMMSS(item.time)}`);
+      lines.push(''); // MC後に空行
+    } else {
+      const num = songNum <= 20 ? circledNums[songNum-1] : songNum;
+      lines.push(`${num}　${item.t}　${item.kikkake||'―'}`);
+      songNum++;
+    }
+  });
+
+  if(useExitMC) lines.push(`退場MC　${toMMSS(EXIT_MC_SEC)}`);
+  const total = getActiveSESec() + setlist.reduce((a,b)=>a+b.time,0) + getActiveExitSec();
+  lines.push('');
+  lines.push(`合計タイム　${toMMSS(total)}`);
+
+  document.getElementById('textOutput').value = lines.join('\n');
+  document.getElementById('textOutputWrap').style.display = 'block';
+
+  // テキストエリアを全選択状態にする
+  const ta = document.getElementById('textOutput');
+  setTimeout(()=>{
+    ta.focus();
+    ta.setSelectionRange(0, ta.value.length);
+  }, 50);
+});
+
+document.getElementById('copyTextBtn').addEventListener('click', ()=>{
+  const ta = document.getElementById('textOutput');
+  const btn = document.getElementById('copyTextBtn');
+  const text = ta.value;
+
+  const showSuccess = () => {
+    btn.textContent = '✓ コピーしました';
+    setTimeout(()=> btn.textContent = '📋 全選択してコピー', 1800);
+  };
+
+  // 全選択
+  ta.focus();
+  ta.setSelectionRange(0, text.length);
+
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(showSuccess).catch(()=>{
+      try{ document.execCommand('copy'); showSuccess(); }catch(e){}
+    });
+  } else {
+    try{ document.execCommand('copy'); showSuccess(); }catch(e){}
+  }
+});
+
+/* =============================================
+   グループ設定（プロファイル）管理
+   - 設定はこのブラウザのlocalStorageに保存（グループごとに分離）
+   - 複数グループを切り替えて使える
+   - 設定ファイル(JSON)の書き出し/読み込みで他の人・端末と共有
+   ============================================= */
+const STORE_KEY = 'isb_profiles_v1';
+let STORE = {profiles:{}, current:null};
+let CUR = null;
+
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ const o = JSON.parse(raw); if(o && o.profiles) STORE = o; }
+  }catch(e){}
+}
+function persistStore(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify(STORE));
+    return true;
+  }catch(e){
+    const quota = e && (e.name === 'QuotaExceededError' || /quota/i.test(e.message||''));
+    alert(quota
+      ? '保存に失敗しました：ブラウザの保存容量が足りません。\n画像（ロゴ・マイク画像）を小さいものに差し替えるか、使わないグループを削除してください。'
+      : '保存に失敗しました: ' + (e && e.message));
+    return false;
+  }
+}
+function saveKey(){ return 'isb_setlist_' + (CUR || 'x'); }
+
+function snapshotProfile(){
+  const p = STORE.profiles[CUR];
+  if(!p) return;
+  p.songs = DB.map(s=>({...s}));
+  p.henkyoku = [...HENKYOKU_BASE];
+  p.zeroProb = [...ZERO_PROB_BASE];
+  p.priorityBase = [...PRIORITY_BASE];
+  p.updated = Date.now();
+}
+let _persistTimer = null;
+function flashSaved(msg){
+  const el = document.getElementById('dbSaveMsg');
+  if(!el) return;
+  el.textContent = msg || '✓ 保存しました（このブラウザに自動保存されます）';
+  el.style.display = 'block';
+  clearTimeout(flashSaved._t);
+  flashSaved._t = setTimeout(()=> el.style.display = 'none', 2500);
+}
+function schedulePersist(){
+  clearTimeout(_persistTimer);
+  _persistTimer = setTimeout(()=>{ snapshotProfile(); if(persistStore()) flashSaved(); }, 500);
+}
+
+function renderProfileSelect(){
+  const sel = document.getElementById('profileSel');
+  sel.innerHTML = '';
+  Object.values(STORE.profiles).sort((a,b)=> (a.created||0)-(b.created||0)).forEach(p=>{
+    const o = document.createElement('option');
+    o.value = p.id; o.textContent = p.name || '(名称未設定)';
+    if(p.id === CUR) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+function applyProfile(id, opts){
+  opts = opts || {};
+  const p = STORE.profiles[id];
+  if(!p) return;
+  CUR = id; STORE.current = id;
+  GROUP_NAME = p.name || '';
+  LOGO_IMG = p.logoImage || '';
+  MIC_IMG = p.micImage || '';
+  DB.splice(0, DB.length, ...(p.songs || []).map(s=>({...s})));
+  PRIORITY_BASE.splice(0, PRIORITY_BASE.length, ...(p.priorityBase || []));
+  HENKYOKU_BASE.clear(); (p.henkyoku || []).forEach(b=> HENKYOKU_BASE.add(b));
+  ZERO_PROB_BASE.clear(); (p.zeroProb || []).forEach(b=> ZERO_PROB_BASE.add(b));
+  document.documentElement.style.setProperty('--accent', p.accent || '#ff4f8b');
+  document.title = (GROUP_NAME ? GROUP_NAME + ' ' : '') + 'セトリビルダー';
+  document.getElementById('groupNameH1').textContent = GROUP_NAME || 'アイドル';
+    if(!opts.keepForm){
+    document.getElementById('micCount').value = p.micCount || '6本';
+    const so = document.getElementById('onkyoMethod');
+    if([...so.options].some(o=>o.value === (p.defaultOutput||'PC'))) so.value = p.defaultOutput || 'PC';
+    const sj = document.getElementById('outputJack');
+    const jack = p.defaultJack === undefined ? 'キャノン' : p.defaultJack;
+    if([...sj.options].some(o=>o.value === jack)) sj.value = jack;
+    document.getElementById('generalRequest').value = p.defaultRequest || '';
+  }
+  if(!opts.keepSetlist){
+    setlist = []; mcCounter = 0;
+    document.getElementById('outputWrap').innerHTML = '';
+    document.getElementById('textOutputWrap').style.display = 'none';
+    document.getElementById('printBtn').style.display = 'none';
+  }
+  renderProfileSelect();
+  renderDbEditor();
+  renderAll();
+  persistStore();
+}
+
+/* ---------- 楽曲リストの貼り付け解析 ---------- */
+function normalizeTime(s){
+  if(!s) return null;
+  s = String(s).trim().replace(/：/g, ':');
+  let m = s.match(/^(\d{1,2})\s*分\s*(\d{1,2})\s*秒?$/);
+  if(m) return m[1] + ':' + String(m[2]).padStart(2,'0');
+  m = s.match(/^(\d{1,2}):(\d{1,2})(?::\d{1,2})?$/);
+  if(m) return m[1] + ':' + String(m[2]).padStart(2,'0');
+  return null;
+}
+function parseSongsText(text){
+  const songs = []; let noTime = 0, skipped = 0;
+  const TIME_RE = /(\d{1,2}\s*[:：]\s*\d{1,2}|\d{1,2}\s*分\s*\d{1,2}\s*秒?)/;
+  (text || '').split(/\r?\n/).forEach(raw=>{
+    const line = raw.replace(/\s+$/,'').replace(/^\s+/,'');
+    if(!line) return;
+    let t, time = null, freq = 3, light = '', onkyo = '';
+    if(line.includes('\t')){
+      const c = line.split('\t').map(x=>x.trim());
+      t = c[0]; time = normalizeTime(c[1]);
+      const f = parseInt(c[2], 10); if(f >= 1 && f <= 5) freq = f;
+      light = c[3] || ''; onkyo = c[4] || '';
+    } else {
+      const m = line.match(TIME_RE);
+      if(m){
+        t = line.slice(0, m.index).replace(/[\s,，、|｜/／]+$/,'').trim();
+        time = normalizeTime(m[1].replace(/\s+/g,''));
+        let rest = line.slice(m.index + m[0].length).replace(/^[\s,，、|｜]+/,'');
+        const fm = rest.match(/^([1-5])(?:[\s,，、|｜]+|$)/);
+        if(fm){ freq = +fm[1]; rest = rest.slice(fm[0].length); }
+        light = rest.trim();
+      } else { t = line; }
+    }
+    if(!t || /^(曲名|タイトル|title)$/i.test(t)){ skipped++; return; }
+    if(!time){ time = '3:30'; noTime++; }
+    const s = {t, time, freq, light, onkyo};
+    songs.push(s);
+  });
+  return {songs, noTime, skipped};
+}
+
+/* ---------- 設定モーダル ---------- */
+let _setupMode = 'create';
+let _setupLogo = null, _setupMic = null;  // null=変更なし / ''=削除 / dataURL
+function previewImg(el, src){
+  el.innerHTML = src
+    ? `<img src="${src}" style="max-height:48px;max-width:100%;border-radius:4px;border:1px solid var(--line);background:#fff;"><span style="font-size:11px;color:var(--text-dim);margin-left:6px;">約${Math.round(src.length*0.75/1024)}KB</span>`
+    : '<span style="font-size:11px;color:var(--text-dim);">未設定</span>';
+}
+function openSetup(mode){
+  _setupMode = mode;
+  _setupLogo = null; _setupMic = null;
+  const edit = mode === 'edit' && STORE.profiles[CUR];
+  const p = edit ? STORE.profiles[CUR] : {};
+  document.getElementById('setupTitle').textContent = edit ? '⚙ グループ設定' : '＋ 新しいグループを登録';
+  document.getElementById('sGroupName').value = p.name || '';
+  document.getElementById('sAccent').value = p.accent || '#ff4f8b';
+  document.getElementById('sMicCount').value = p.micCount || '6本';
+  document.getElementById('sOutput').value = p.defaultOutput || 'PC';
+  document.getElementById('sJack').value = p.defaultJack === undefined ? 'キャノン' : p.defaultJack;
+  document.getElementById('sRequest').value = p.defaultRequest || '';
+  document.getElementById('sSongs').value = '';
+  document.getElementById('sLogoFile').value = '';
+  document.getElementById('sMicFile').value = '';
+  previewImg(document.getElementById('sLogoPreview'), p.logoImage || '');
+  previewImg(document.getElementById('sMicPreview'), p.micImage || '');
+  document.getElementById('sSongsModeWrap').style.display = edit ? 'block' : 'none';
+  document.querySelector('input[name="sSongsMode"][value="append"]').checked = true;
+  document.getElementById('sMsg').textContent = '';
+  // 登録済みグループが無い場合はキャンセル不可
+  document.getElementById('sCancelBtn').style.display = Object.keys(STORE.profiles).length ? '' : 'none';
+  document.getElementById('setupModal').style.display = 'flex';
+  document.getElementById('sGroupName').focus();
+}
+function closeSetup(){ document.getElementById('setupModal').style.display = 'none'; }
+
+function saveSetup(){
+  const msg = document.getElementById('sMsg');
+  const name = document.getElementById('sGroupName').value.trim();
+  if(!name){ msg.className = 'modal-ng'; msg.textContent = 'グループ名を入力してください'; return; }
+  const parsed = parseSongsText(document.getElementById('sSongs').value);
+  const edit = _setupMode === 'edit' && STORE.profiles[CUR];
+  let p;
+  if(edit){ p = STORE.profiles[CUR]; }
+  else {
+    const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+    p = {id, created: Date.now(), songs: [], henkyoku: [], zeroProb: [], priorityBase: []};
+    STORE.profiles[id] = p;
+  }
+  p.name = name;
+  p.accent = document.getElementById('sAccent').value || '#ff4f8b';
+  p.micCount = document.getElementById('sMicCount').value.trim() || '6本';
+  p.defaultOutput = document.getElementById('sOutput').value;
+  p.defaultJack = document.getElementById('sJack').value;
+  p.defaultRequest = document.getElementById('sRequest').value;
+  if(_setupLogo !== null) p.logoImage = _setupLogo || undefined;
+  if(_setupMic !== null) p.micImage = _setupMic || undefined;
+  if(edit) snapshotProfile();   // 編集中の曲データを先に退避
+  if(parsed.songs.length){
+    const mode = edit ? document.querySelector('input[name="sSongsMode"]:checked').value : 'replace';
+    if(mode === 'replace') p.songs = [];
+    const have = new Set(p.songs.map(s=>s.t));
+    parsed.songs.forEach(s=>{ if(!have.has(s.t)){ p.songs.push(s); have.add(s.t); } });
+  }
+  if(!persistStore()){
+    if(!edit) delete STORE.profiles[p.id];
+    return;
+  }
+  const wasEdit = edit;
+  applyProfile(p.id, wasEdit ? {keepSetlist:true, keepForm:true} : {});
+  closeSetup();
+  if(parsed.songs.length){
+    let m = `✓ ${parsed.songs.length}曲を読み込みました`;
+    if(parsed.noTime) m += `（尺が未入力の${parsed.noTime}曲は 3:30 になっています。エディターで修正してください）`;
+    flashSaved(m);
+    document.getElementById('dbEditorPanel').style.display = 'block';
+    renderDbEditor();
+  } else if(!p.songs.length){
+    document.getElementById('dbEditorPanel').style.display = 'block';
+    flashSaved('曲がまだ登録されていません。「＋ 曲を追加」か、グループ設定から曲リストを貼り付けてください');
+  } else {
+    flashSaved('✓ グループ設定を保存しました');
+  }
+}
+
+document.getElementById('sSaveBtn').addEventListener('click', saveSetup);
+document.getElementById('sCancelBtn').addEventListener('click', closeSetup);
+document.getElementById('sLogoFile').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  resizeImageToDataUrl(f, 600, 300, 0.85, url=>{ _setupLogo = url; previewImg(document.getElementById('sLogoPreview'), url); });
+});
+document.getElementById('sMicFile').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  resizeImageToDataUrl(f, 1800, 600, 0.85, url=>{ _setupMic = url; previewImg(document.getElementById('sMicPreview'), url); });
+});
+document.getElementById('newGroupBtn').addEventListener('click', ()=> openSetup('create'));
+document.getElementById('editGroupBtn').addEventListener('click', ()=> openSetup('edit'));
+document.getElementById('profileSel').addEventListener('change', e=>{
+  snapshotProfile(); persistStore();
+  applyProfile(e.target.value);
+});
+
+/* ---------- 設定ファイル(JSON)の書き出し／読み込み ---------- */
+function exportProfileJson(){
+  snapshotProfile();
+  const p = STORE.profiles[CUR];
+  if(!p) return;
+  const data = {format:'idol-setlist-builder', version:1, profile:p};
+  const blob = new Blob([JSON.stringify(data, null, 1)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (p.name || 'group').replace(/[\\/:*?"<>|]/g,'_') + '_セトリ設定.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=> URL.revokeObjectURL(a.href), 2000);
+}
+function importProfileFile(file){
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const data = JSON.parse(r.result);
+      if(!data || data.format !== 'idol-setlist-builder' || !data.profile) throw new Error('このツールの設定ファイルではありません');
+      const src = data.profile;
+      const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+      STORE.profiles[id] = {
+        id, created: Date.now(),
+        name: src.name || '(名称未設定)', accent: src.accent, micCount: src.micCount,
+        defaultOutput: src.defaultOutput, defaultJack: src.defaultJack, defaultRequest: src.defaultRequest,
+        logoImage: src.logoImage, micImage: src.micImage,
+        songs: Array.isArray(src.songs) ? src.songs : [], henkyoku: src.henkyoku || [],
+        zeroProb: src.zeroProb || [], priorityBase: src.priorityBase || []
+      };
+      if(!persistStore()){ delete STORE.profiles[id]; return; }
+      closeSetup();
+      applyProfile(id);
+      flashSaved(`✓ 「${STORE.profiles[id].name}」を読み込みました`);
+    }catch(e){ alert('読み込みに失敗しました: ' + e.message); }
+  };
+  r.readAsText(file);
+}
+document.getElementById('dbExportJsonBtn').addEventListener('click', exportProfileJson);
+const _importPicker = document.getElementById('dbImportFile');
+document.getElementById('dbImportJsonBtn').addEventListener('click', ()=> _importPicker.click());
+document.getElementById('sImportBtn').addEventListener('click', ()=> _importPicker.click());
+_importPicker.addEventListener('change', e=>{ const f = e.target.files[0]; if(f) importProfileFile(f); e.target.value = ''; });
+
+document.getElementById('dbDeleteGroupBtn').addEventListener('click', ()=>{
+  const p = STORE.profiles[CUR]; if(!p) return;
+  if(!confirm(`グループ「${p.name}」の設定と曲データを、このブラウザから削除しますか？\n（先に「設定ファイルを書き出し」でバックアップできます）`)) return;
+  try{ localStorage.removeItem(saveKey()); }catch(e){}
+  delete STORE.profiles[CUR];
+  const rest = Object.keys(STORE.profiles);
+  if(rest.length){ applyProfile(rest[0]); }
+  else { CUR = null; STORE.current = null; persistStore(); renderProfileSelect(); DB.splice(0, DB.length); renderAll(); openSetup('create'); }
+});
+
+/* =============================================
+   楽曲エディター
+   ============================================= */
+function renderDbEditor(){
+  const tbody = document.getElementById('dbTableBody');
+  tbody.innerHTML = '';
+  DB.forEach((song, i)=>{
+    const base = baseTitle(song.t);
+    const isHen = HENKYOKU_BASE.has(base);
+    const isZero = ZERO_PROB_BASE.has(base);
+    const tr = document.createElement('tr');
+    // ベース曲ドロップダウン用の選択肢（命名規則で判定できる既存ベース曲 + 空）
+    const baseCandidates = [...new Set(DB.map(s => {
+      const auto = s.t.replace(/ドラムループ\//,"").replace(/イントロ\//,"").replace(/【ショート】/,"").replace(/【ショート＆ループ】/,"").replace(/!+$/,"").trim();
+      return auto;
+    }))].sort();
+    const baseOptions = baseCandidates.map(b =>
+      `<option value="${b.replace(/"/g,'&quot;')}" ${(song.base||'')=== b?'selected':''}>${b}</option>`
+    ).join('');
+    tr.innerHTML = `
+      <td><input class="db-input" data-i="${i}" data-f="t" value="${(song.t||'').replace(/"/g,'&quot;')}" style="min-width:160px;"></td>
+      <td><input class="db-input db-time" data-i="${i}" data-f="time" value="${song.time||''}"></td>
+      <td><input class="db-input db-freq" type="number" min="1" max="5" data-i="${i}" data-f="freq" value="${song.freq||1}"></td>
+      <td><input class="db-input" data-i="${i}" data-f="light" value="${(song.light||'').replace(/"/g,'&quot;')}" style="min-width:100px;"></td>
+      <td><input class="db-input" data-i="${i}" data-f="onkyo" value="${(song.onkyo||'').replace(/"/g,'&quot;')}" style="min-width:120px;"></td>
+      <td>
+        <select class="db-input db-base-sel" data-i="${i}" style="min-width:130px;">
+          <option value="">（自動判定）</option>
+          ${baseOptions}
+        </select>
+      </td>
+      <td style="text-align:center;"><input type="checkbox" class="db-check" data-i="${i}" data-f="henkyoku" ${isHen?'checked':''}></td>
+      <td style="text-align:center;"><input type="checkbox" class="db-check" data-i="${i}" data-f="zeroprob" ${isZero?'checked':''}></td>
+      <td style="text-align:center;"><button class="db-del" data-i="${i}">×</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // イベント: フィールド変更
+  tbody.querySelectorAll('.db-input').forEach(inp=>{
+    inp.addEventListener('input', e=>{
+      const idx = +e.target.dataset.i;
+      const field = e.target.dataset.f;
+      if(field==='freq') DB[idx].freq = +e.target.value||1;
+      else DB[idx][field] = e.target.value;
+      schedulePersist(); if(field==='t'||field==='time'||field==='freq'||field==='light'||field==='onkyo') renderSongList();
+    });
+    inp.addEventListener('click', e=> e.stopPropagation());
+  });
+
+  // イベント: ベース曲ドロップダウン
+  tbody.querySelectorAll('.db-base-sel').forEach(sel=>{
+    sel.addEventListener('change', e=>{
+      const idx = +e.target.dataset.i;
+      DB[idx].base = e.target.value || undefined;
+      schedulePersist(); renderSongList();
+    });
+    sel.addEventListener('click', e=> e.stopPropagation());
+  });
+
+  // イベント: チェックボックス
+  tbody.querySelectorAll('.db-check').forEach(chk=>{
+    chk.addEventListener('change', e=>{
+      const idx = +e.target.dataset.i;
+      const field = e.target.dataset.f;
+      const base2 = baseTitle(DB[idx].t);
+      if(field==='henkyoku'){
+        if(e.target.checked) HENKYOKU_BASE.add(base2);
+        else HENKYOKU_BASE.delete(base2);
+      } else {
+        if(e.target.checked) ZERO_PROB_BASE.add(base2);
+        else ZERO_PROB_BASE.delete(base2);
+      }
+      schedulePersist(); renderSongList();
+    });
+    chk.addEventListener('click', e=> e.stopPropagation());
+  });
+
+  // イベント: 削除
+  tbody.querySelectorAll('.db-del').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      e.stopPropagation();
+      if(!confirm(`「${DB[+e.target.dataset.i].t}」を削除しますか？`)) return;
+      DB.splice(+e.target.dataset.i, 1);
+      renderDbEditor();
+      renderAll();
+      schedulePersist();
+    });
+  });
+}
+
+
+
+document.getElementById('dbEditorToggleBtn').addEventListener('click', ()=>{
+  const panel = document.getElementById('dbEditorPanel');
+  const visible = panel.style.display !== 'none';
+  panel.style.display = visible ? 'none' : 'block';
+  if(!visible){ renderDbEditor(); panel.scrollIntoView({behavior:'smooth', block:'start'}); }
+});
+document.getElementById('dbAddSongBtn').addEventListener('click', ()=>{
+  DB.push({t:'新しい曲', time:'3:30', freq:3, light:'', onkyo:''});
+  renderDbEditor();
+  renderAll();
+  schedulePersist();
+  const rows = document.querySelectorAll('#dbTableBody tr');
+  if(rows.length) rows[rows.length-1].scrollIntoView({behavior:'smooth', block:'center'});
+});
+document.getElementById('dbBulkBtn').addEventListener('click', ()=>{
+  openSetup('edit');
+  document.getElementById('sSongs').focus();
+});
+document.getElementById('dbSaveBtn').addEventListener('click', ()=>{
+  clearTimeout(_persistTimer);
+  snapshotProfile();
+  if(persistStore()){ flashSaved('✓ 保存しました'); renderAll(); }
+});
+
+/* ---------- 画像リサイズ（透過PNGは白背景のJPEGに変換） ---------- */
+function resizeImageToDataUrl(file, maxW, maxH, quality, cb){
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    const img = new Image();
+    img.onload = ()=>{
+      let w = img.width, h = img.height;
+      if(w > maxW){ h = Math.round(h * maxW / w); w = maxW; }
+      if(h > maxH){ w = Math.round(w * maxH / h); h = maxH; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      cb(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = ()=> alert('画像を読み込めませんでした');
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ---------- 起動 ---------- */
+loadStore();
+(function boot(){
+  const ids = Object.keys(STORE.profiles);
+  if(STORE.current && STORE.profiles[STORE.current]) applyProfile(STORE.current);
+  else if(ids.length) applyProfile(ids[0]);
+  else { renderAll(); openSetup('create'); }
+})();
+
+</script>
+</body>
+</html>
