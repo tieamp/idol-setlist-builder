@@ -1879,6 +1879,13 @@ body{ padding:10mm; background:#000; }
   setTimeout(()=>{ try{ win.focus(); win.print(); }catch(e){} }, 400);
 });
 
+// PDF保存時のファイル名（日付・イベント名のどちらかが未入力ならその部分は省略）
+function pdfFileTitle(){
+  const d = (document.getElementById('eventDate').value || '').replace(/-/g, '');
+  const ev = (document.getElementById('eventName').value || '').trim()
+    .replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+  return (d + ev + 'セットリスト').replace(/&/g, '&amp;');
+}
 document.getElementById('printBtn').addEventListener('click', ()=>{
   const content = document.getElementById('outputWrap').innerHTML;
   if(!content.trim()){ return; }
@@ -1899,7 +1906,7 @@ document.getElementById('printBtn').addEventListener('click', ()=>{
     <html lang="ja">
     <head>
       <meta charset="UTF-8">
-      <title>セットリスト</title>
+      <title>${pdfFileTitle()}</title>
       ${styles}
       <style>
         body{ margin:0; padding:8px; background:#fff; height:auto !important; overflow:hidden !important; }
