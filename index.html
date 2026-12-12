@@ -1795,7 +1795,20 @@ function autoFitTableText(){
     }
   });
 }
-window.fitAndPrintReady = function(){ autoFitTableText(); };
+// 1ページに収まらない場合だけ縮小して、白紙ページが出ないようにする
+function fitOnePage(){
+  var doc = document.querySelector('.setlist-doc');
+  if(!doc) return;
+  doc.style.zoom = '';
+  var avail = (297 - 16) * 96 / 25.4 - 8;
+  var h = doc.getBoundingClientRect().height;
+  if(h > avail){
+    var z = Math.max(0.5, avail / h);
+    doc.style.zoom = z;
+  }
+}
+window.fitAndPrintReady = function(){ autoFitTableText(); fitOnePage(); };
+window.addEventListener('beforeprint', function(){ autoFitTableText(); fitOnePage(); });
 `;
 
 document.getElementById('kanpeBtn').addEventListener('click', ()=>{
@@ -1909,8 +1922,14 @@ document.getElementById('printBtn').addEventListener('click', ()=>{
       <title>${pdfFileTitle()}</title>
       ${styles}
       <style>
-        body{ margin:0; padding:8px; background:#fff; height:auto !important; overflow:hidden !important; }
-        html{ height:auto !important; overflow:hidden !important; }
+        /* A4の印刷幅（余白8mm）に画面側も揃える→印刷時と同じ折り返しで高さを測れる */
+        html{ height:auto !important; min-height:0 !important; }
+        body{ width:194mm; margin:0 auto; padding:8px 0; background:#fff; height:auto !important; min-height:0 !important; overflow:hidden !important; }
+        @media print{
+          @page{ size:A4 portrait; margin:8mm; }
+          html, body{ height:auto !important; min-height:0 !important; }
+          body{ margin:0 !important; padding:0 !important; }
+        }
         .pdf-back-btn{
           display:inline-block; margin-bottom:10px;
           padding:8px 18px; background:#333; color:#fff;
