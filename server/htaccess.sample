@@ -1,0 +1,8 @@
+# 各グループのフォルダに「.htaccess」という名前で置く（Xserverのサーバーパネル「アクセス制限」でも同じものが自動生成されます）
+AuthType Basic
+AuthName "Setlist Builder"
+AuthUserFile /home/【サーバーID】/【ドメイン】/public_html/【グループ名】/.htpasswd
+Require valid-user
+<FilesMatch "^(\.|.*\.json$)">
+  Require all denied
+</FilesMatch>
