@@ -515,8 +515,7 @@ MC
 
       <button class="btn" id="textGenBtn">テキスト出力</button>
       <button class="btn secondary" id="excelBtn">📊 Excel出力</button>
-      <button class="btn secondary" id="kanpeBtn">📋 カンペ出力</button>
-      <button class="btn secondary" id="kanpePdfBtn" title="印刷ドライバーを通さず、余白なしの黒一色PDFを直接保存します">📥 カンペPDF保存（黒一色）</button>
+      <button class="btn secondary" id="kanpePdfBtn" title="印刷ドライバーを通さず、余白なしの黒一色PDFを直接保存します">📥 カンペPDF保存</button>
       <button class="btn secondary" id="dbEditorToggleBtn">⚙ 楽曲・設定を編集</button>
     </div>
     <div id="saveMsg" style="font-size:11px;color:var(--green);margin-top:6px;display:none;"></div>
@@ -1927,7 +1926,7 @@ window.addEventListener('beforeprint', function(){ autoFitTableText(); fitOnePag
   });
 })();
 
-document.getElementById('kanpeBtn').addEventListener('click', ()=>{
+(document.getElementById('kanpeBtn')||document.createElement('i')).addEventListener('click', ()=>{
   const win = window.open('', '_blank');
   if(!win){ alert('ポップアップがブロックされています。許可してから再度お試しください。'); return; }
   win.document.open();
