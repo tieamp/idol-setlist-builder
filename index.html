@@ -893,12 +893,16 @@ function renderSetlist(){
     <div class="idx">SE</div>
     <div class="title" style="${useStartSE?'':'text-decoration:line-through;color:var(--text-dim)'}">登場SE</div>
     <input type="text" class="mc-time-input" id="seTimeInput" value="${toMMSS(SE_SEC)}" title="時間を手入力（1:00 / 90 / 1分30秒 など）" placeholder="分:秒" ${!useStartSE?'disabled':''}>
+    <input type="text" class="light-edit-input" id="seLightInput" placeholder="照明要望" value="${escapeHtml(SE_LIGHT)}" title="登場SEの照明要望（初期設定の値。ここで直すとPDF/Excelに反映）" ${!useStartSE?'disabled':''}>
     <button class="toggle-fixed-btn${useStartSE?' active':''}" id="toggleSEBtn">${useStartSE?'使用中':'除外中'}</button>
   `;
   seSlot.querySelector('#toggleSEBtn').addEventListener('click', ()=>{
     useStartSE = !useStartSE;
     renderAll();
   });
+  const seLightEl = seSlot.querySelector('#seLightInput');
+  seLightEl.addEventListener('click', e=> e.stopPropagation());
+  seLightEl.addEventListener('input', e=>{ SE_LIGHT = e.target.value; });
   const seInput = seSlot.querySelector('#seTimeInput');
   seInput.addEventListener('click', e=> e.stopPropagation());
   seInput.addEventListener('change', (e)=>{
