@@ -559,7 +559,7 @@ MC
       <div style="font-weight:700;margin-bottom:6px;">☁ チームで共有（複数人・複数端末）</div>
       <div id="shareOff">
         <div style="color:var(--text-dim);margin-bottom:6px;">運営メンバー全員で同じ「合言葉」を決めて入力すると、楽曲・設定がどの端末でも同じになります。合言葉を知らない人には見えません。</div>
-        <input type="password" id="sharePass" placeholder="合言葉（8文字以上）" autocomplete="off" style="max-width:220px;">
+        <input type="password" id="sharePass" placeholder="合言葉（6文字以上）" autocomplete="off" style="max-width:220px;">
         <button class="btn secondary" id="shareStartBtn">共有を開始</button>
       </div>
       <div id="shareOn" style="display:none;">
@@ -2556,7 +2556,7 @@ async function pullNow(opts){
   finally{ _syncBusy = false; }
 }
 async function startShare(pass){
-  if(!pass || pass.length < 8){ alert('合言葉は8文字以上にしてください。'); return false; }
+  if(!pass || pass.length < 6){ alert('合言葉は6文字以上にしてください。'); return false; }
   const key = await shareKeyOf(pass);
   const j = await syncCall({action:'get', key});
   const p = STORE.profiles[CUR];
@@ -2585,7 +2585,7 @@ async function joinByPass(){
   const pass = prompt('チームの合言葉を入力してください');
   if(!pass) return;
   try{
-    if(pass.length < 8){ alert('合言葉は8文字以上です。'); return; }
+    if(pass.length < 6){ alert('合言葉は6文字以上です。'); return; }
     const key = await shareKeyOf(pass);
     const j = await syncCall({action:'get', key});
     if(!j.exists){ alert('この合言葉の共有データは見つかりませんでした。合言葉を確認してください。'); return; }
