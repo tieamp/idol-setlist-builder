@@ -433,6 +433,7 @@
   <div class="group-bar">
     <select id="profileSel" title="グループ切替"></select>
     <button class="btn secondary" id="newGroupBtn">＋ 新しいグループ</button>
+    <button class="btn secondary" id="joinGroupBtn">🔑 合言葉で参加</button>
     <button class="btn secondary" id="editGroupBtn">⚙ グループ設定</button>
   </div>
 </header>
@@ -554,6 +555,19 @@ MC
       <button class="btn secondary" id="dbDeleteGroupBtn" style="color:#ff7b7b;">🗑 このグループを削除</button>
       <input type="file" id="dbImportFile" accept=".json,application/json" style="display:none;">
     </div>
+    <div id="shareBox" style="margin:0 0 12px;padding:10px 12px;border:1px solid var(--border,#444);border-radius:8px;font-size:12px;">
+      <div style="font-weight:700;margin-bottom:6px;">☁ チームで共有（複数人・複数端末）</div>
+      <div id="shareOff">
+        <div style="color:var(--text-dim);margin-bottom:6px;">運営メンバー全員で同じ「合言葉」を決めて入力すると、楽曲・設定がどの端末でも同じになります。合言葉を知らない人には見えません。</div>
+        <input type="password" id="sharePass" placeholder="合言葉（8文字以上）" autocomplete="off" style="max-width:220px;">
+        <button class="btn secondary" id="shareStartBtn">共有を開始</button>
+      </div>
+      <div id="shareOn" style="display:none;">
+        <span id="shareStatus" style="color:var(--green);"></span>
+        <button class="btn secondary" id="shareNowBtn" style="margin-left:8px;">今すぐ同期</button>
+        <button class="btn secondary" id="shareStopBtn" style="margin-left:4px;">共有を解除</button>
+      </div>
+    </div>
     <div id="dbSaveMsg" style="font-size:11px;color:var(--green);margin-bottom:8px;display:none;"></div>
 
     <div style="overflow-x:auto;">
@@ -582,6 +596,7 @@ MC
 <div id="setupModal" class="modal-bg" style="display:none;">
   <div class="modal">
     <h2 id="setupTitle" style="margin-top:0;">グループ設定</h2>
+    <div id="setupJoinRow" style="display:none;margin-bottom:10px;"><button type="button" class="btn secondary" id="joinFromSetupBtn">🔑 すでにチームの合言葉がある → 合言葉で参加</button></div>
     <p class="hint">必要事項を入れて「保存して反映」を押すと、このブラウザに保存されてすぐセトリビルダーに反映されます。あとからいつでも「⚙ グループ設定」で変更できます。</p>
     <div class="mgrid">
       <label>グループ名 <b style="color:var(--accent)">*</b>
@@ -2225,7 +2240,7 @@ function flashSaved(msg){
 }
 function schedulePersist(){
   clearTimeout(_persistTimer);
-  _persistTimer = setTimeout(()=>{ snapshotProfile(); if(persistStore()) flashSaved(); }, 500);
+  _persistTimer = setTimeout(()=>{ snapshotProfile(); if(persistStore()){ flashSaved(); schedulePush(); } }, 500);
 }
 
 function renderProfileSelect(){
@@ -2273,6 +2288,7 @@ function applyProfile(id, opts){
   renderDbEditor();
   renderAll();
   persistStore();
+  if(typeof renderShareBox==='function'){ renderShareBox(); if(!opts.noPull) setTimeout(()=>pullNow(),0); }
 }
 
 /* ---------- 楽曲リストの貼り付け解析 ---------- */
@@ -2474,6 +2490,116 @@ function importProfileFile(file){
   };
   r.readAsText(file);
 }
+
+/* ===== チーム共有（Google Apps Script経由） =====
+   SYNC_URL にデプロイしたウェブアプリのURLを入れると有効になる。
+   合言葉→SHA-256でキー化。キーを知る人だけが同じグループデータを読み書きできる。 */
+const SYNC_URL = '';
+async function shareKeyOf(pass){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('isb1:' + pass));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function syncCall(payload){
+  const r = await fetch(SYNC_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload)});
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.error || '通信エラー');
+  return j;
+}
+const SHARE_FIELDS = ['name','accent','micCount','defaultOutput','defaultJack','defaultRequest','logoImage','micImage','songs','henkyoku','zeroProb','priorityBase'];
+function profilePayload(p){ const o = {}; SHARE_FIELDS.forEach(k=>{ o[k] = p[k]; }); return o; }
+function setShareStatus(t, bad){
+  const el = document.getElementById('shareStatus'); if(!el) return;
+  el.textContent = t; el.style.color = bad ? '#ff7b7b' : 'var(--green)';
+}
+function renderShareBox(){
+  const box = document.getElementById('shareBox'); if(!box) return;
+  if(!SYNC_URL){ box.style.display = 'none'; return; }
+  const p = STORE.profiles[CUR];
+  const on = !!(p && p.shareKey);
+  document.getElementById('shareOff').style.display = on ? 'none' : '';
+  document.getElementById('shareOn').style.display = on ? '' : 'none';
+  if(on && !document.getElementById('shareStatus').textContent) setShareStatus('☁ 共有中');
+}
+let _pushTimer = null, _syncBusy = false;
+function schedulePush(){
+  const p = STORE.profiles[CUR];
+  if(!SYNC_URL || !p || !p.shareKey) return;
+  clearTimeout(_pushTimer);
+  setShareStatus('☁ 同期待ち…');
+  _pushTimer = setTimeout(pushNow, 1500);
+}
+async function pushNow(){
+  const p = STORE.profiles[CUR];
+  if(!SYNC_URL || !p || !p.shareKey) return;
+  try{
+    await syncCall({action:'put', key:p.shareKey, updated:p.updated || Date.now(), profile:profilePayload(p)});
+    p.syncedAt = p.updated; persistStore();
+    setShareStatus('☁ 共有中（保存済み ' + new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}) + '）');
+  }catch(e){ setShareStatus('⚠ 同期に失敗しました（この端末には保存済み）: ' + e.message, true); }
+}
+async function pullNow(opts){
+  opts = opts || {};
+  const p = STORE.profiles[CUR];
+  if(!SYNC_URL || !p || !p.shareKey || _syncBusy) return;
+  _syncBusy = true;
+  try{
+    const j = await syncCall({action:'get', key:p.shareKey});
+    if(j.exists && j.updated > (p.syncedAt || 0) && j.updated > (p.updated || 0)){
+      Object.assign(p, j.profile, {updated:j.updated, syncedAt:j.updated});
+      persistStore();
+      applyProfile(CUR, {keepSetlist:true, keepForm:true, noPull:true});
+      setShareStatus('☁ 共有中（最新を取り込みました）');
+    } else if(!j.exists || (p.updated||0) > (j.updated||0)){
+      await pushNow();
+    } else setShareStatus('☁ 共有中（最新です）');
+  }catch(e){ setShareStatus('⚠ 同期に失敗しました: ' + e.message, true); }
+  finally{ _syncBusy = false; }
+}
+async function startShare(pass){
+  if(!pass || pass.length < 8){ alert('合言葉は8文字以上にしてください。'); return false; }
+  const key = await shareKeyOf(pass);
+  const j = await syncCall({action:'get', key});
+  const p = STORE.profiles[CUR];
+  if(j.exists){
+    if(!confirm('この合言葉の共有データがすでにあります（「' + (j.profile.name||'') + '」）。\nこの端末の内容を、共有データで置き換えます。よろしいですか？')) return false;
+    Object.assign(p, j.profile, {updated:j.updated, syncedAt:j.updated});
+  }
+  p.shareKey = key;
+  if(!j.exists) p.updated = Date.now();
+  persistStore();
+  if(j.exists) applyProfile(CUR, {keepSetlist:true, keepForm:true, noPull:true}); else await pushNow();
+  renderShareBox(); setShareStatus('☁ 共有中');
+  return true;
+}
+document.getElementById('shareStartBtn').addEventListener('click', async ()=>{
+  const el = document.getElementById('sharePass');
+  try{ if(await startShare(el.value)) el.value = ''; }catch(e){ alert('共有を開始できませんでした: ' + e.message); }
+});
+document.getElementById('shareNowBtn').addEventListener('click', ()=> pullNow());
+document.getElementById('shareStopBtn').addEventListener('click', ()=>{
+  if(!confirm('この端末での共有を解除します（共有データ自体は残ります）。よろしいですか？')) return;
+  const p = STORE.profiles[CUR]; delete p.shareKey; delete p.syncedAt; persistStore(); renderShareBox();
+});
+async function joinByPass(){
+  if(!SYNC_URL){ alert('チーム共有はまだ有効になっていません。'); return; }
+  const pass = prompt('チームの合言葉を入力してください');
+  if(!pass) return;
+  try{
+    if(pass.length < 8){ alert('合言葉は8文字以上です。'); return; }
+    const key = await shareKeyOf(pass);
+    const j = await syncCall({action:'get', key});
+    if(!j.exists){ alert('この合言葉の共有データは見つかりませんでした。合言葉を確認してください。'); return; }
+    const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+    STORE.profiles[id] = Object.assign({id, created:Date.now()}, j.profile, {updated:j.updated, syncedAt:j.updated, shareKey:key});
+    persistStore(); closeSetup && closeSetup(); applyProfile(id);
+    flashSaved('✓ 「' + (j.profile.name||'') + '」に参加しました');
+  }catch(e){ alert('参加できませんでした: ' + e.message); }
+}
+document.getElementById('joinGroupBtn').addEventListener('click', joinByPass);
+document.getElementById('joinFromSetupBtn').addEventListener('click', joinByPass);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pullNow(); });
+if(!SYNC_URL) document.getElementById('joinGroupBtn').style.display = 'none';
+else document.getElementById('setupJoinRow').style.display = '';
 document.getElementById('dbExportJsonBtn').addEventListener('click', exportProfileJson);
 const _importPicker = document.getElementById('dbImportFile');
 document.getElementById('dbImportJsonBtn').addEventListener('click', ()=> _importPicker.click());
