@@ -2871,7 +2871,7 @@ document.getElementById('dbBulkBtn').addEventListener('click', ()=>{
 document.getElementById('dbSaveBtn').addEventListener('click', ()=>{
   clearTimeout(_persistTimer);
   snapshotProfile();
-  if(persistStore()){ flashSaved('✓ 保存しました'); renderAll(); }
+  if(persistStore()){ flashSaved('✓ 保存しました'); renderAll(); schedulePush(); }
 });
 
 /* ---------- 画像リサイズ（透過PNGは白背景のJPEGに変換） ---------- */
