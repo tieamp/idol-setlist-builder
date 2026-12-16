@@ -40,6 +40,15 @@ function doPost(e) {
       log_(req.key, req.profile && req.profile.name, (req.profile && req.profile.songs || []).length);
       return out_({ ok: true });
     }
+    if (req.action === 'rekey') {
+      if (!validKey_(req.newKey)) return out_({ ok: false, error: 'bad key' });
+      var src = file_(req.key);
+      if (!src) return out_({ ok: false, error: 'not found' });
+      if (file_(req.newKey)) return out_({ ok: false, error: 'exists' });
+      src.setName(req.newKey + '.json');
+      relog_(req.key, req.newKey);
+      return out_({ ok: true });
+    }
     return out_({ ok: false, error: 'bad action' });
   } catch (err) {
     return out_({ ok: false, error: String(err) });
@@ -59,4 +68,14 @@ function log_(key, name, songs) {
     if (vals[i][0] === id) { sh.getRange(i + 1, 2, 1, 3).setValues([[name || '', songs, now]]); return; }
   }
   sh.appendRow([id, name || '', songs, now, now]);
+}
+
+function relog_(oldKey, newKey) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('groups');
+  if (!sh || sh.getLastRow() < 2) return;
+  var vals = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
+  for (var i = 1; i < vals.length; i++) {
+    if (vals[i][0] === oldKey.slice(0, 8)) { sh.getRange(i + 1, 1).setValue(newKey.slice(0, 8)); sh.getRange(i + 1, 4).setValue(new Date()); return; }
+  }
 }

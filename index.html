@@ -567,6 +567,7 @@ MC
       <div id="shareOn" style="display:none;">
         <span id="shareStatus" style="color:var(--green);"></span>
         <button class="btn secondary" id="shareNowBtn" style="margin-left:8px;">今すぐ同期</button>
+        <button class="btn secondary" id="shareRekeyBtn" style="margin-left:4px;">合言葉を変更</button>
         <button class="btn secondary" id="shareStopBtn" style="margin-left:4px;">共有を解除</button>
       </div>
     </div>
@@ -2687,6 +2688,12 @@ async function pullNow(opts){
   _syncBusy = true;
   try{
     const j = await syncCall({action:'get', key:p.shareKey});
+    if(!j.exists && p.syncedAt){
+      // 他の人が合言葉を変更した → この端末の共有を外す（古い合言葉でデータを作り直さない）
+      delete p.shareKey; delete p.syncedAt; persistStore(); renderShareBox();
+      alert('このグループの合言葉が変更されました。\nこの端末の内容はそのまま残っています。新しい合言葉で「🔑 合言葉で参加」から入り直してください。');
+      return;
+    }
     if(j.exists && j.updated > (p.syncedAt || 0) && j.updated > (p.updated || 0)){
       Object.assign(p, j.profile, {updated:j.updated, syncedAt:j.updated});
       persistStore();
@@ -2719,6 +2726,25 @@ document.getElementById('shareStartBtn').addEventListener('click', async ()=>{
   try{ if(await startShare(el.value)) el.value = ''; }catch(e){ alert('共有を開始できませんでした: ' + e.message); }
 });
 document.getElementById('shareNowBtn').addEventListener('click', ()=> pullNow());
+document.getElementById('shareRekeyBtn').addEventListener('click', async ()=>{
+  const p = STORE.profiles[CUR]; if(!p || !p.shareKey) return;
+  const n1 = prompt('新しい合言葉を入力してください（6文字以上）');
+  if(!n1) return;
+  if(n1.length < 6){ alert('合言葉は6文字以上にしてください。'); return; }
+  const n2 = prompt('確認のため、もう一度入力してください');
+  if(n1 !== n2){ alert('2回の入力が一致しません。'); return; }
+  if(!confirm('合言葉を変更します。\n他のメンバーは、新しい合言葉で「🔑 合言葉で参加」し直す必要があります。よろしいですか？')) return;
+  try{
+    await pushNow();
+    const newKey = await shareKeyOf(n1);
+    await syncCall({action:'rekey', key:p.shareKey, newKey});
+    p.shareKey = newKey; persistStore();
+    setShareStatus('☁ 共有中（合言葉を変更しました）');
+    alert('合言葉を変更しました。ほかのメンバーに、新しい合言葉を伝えてください。');
+  }catch(e){
+    alert(e.message === 'exists' ? 'その合言葉はすでに別のグループで使われています。別の合言葉にしてください。' : '合言葉を変更できませんでした: ' + e.message);
+  }
+});
 document.getElementById('shareStopBtn').addEventListener('click', ()=>{
   if(!confirm('この端末での共有を解除します（共有データ自体は残ります）。よろしいですか？')) return;
   const p = STORE.profiles[CUR]; delete p.shareKey; delete p.syncedAt; persistStore(); renderShareBox();
