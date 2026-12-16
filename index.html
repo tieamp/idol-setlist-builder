@@ -1020,7 +1020,7 @@ function renderSetlist(){
       const mcTimeHtml = item.type==='mc' ? `
         <input type="text" class="mc-time-input" data-i="${i}" value="${toMMSS(item.time)}" title="時間を手入力(例:2:30)">` : '';
       const mcRemarkHtml = item.type==='mc' ? `
-        <input type="text" class="remark-input" data-i="${i}" placeholder="補足メモ（例: オープニング / 意気込み）" value="${(item.remark||'').replace(/"/g,'&quot;')}" style="flex:1 1 160px;min-width:100px;">` : '';
+        <input type="text" class="remark-input" data-i="${i}" placeholder="備考（カンペにも出力）" value="${(item.remark||'').replace(/"/g,'&quot;')}" style="flex:1 1 160px;min-width:100px;">` : '';
       const onkyoHtml = (item.type==='song'||item.type==='mc') ? `
         <input type="text" class="onkyo-edit-input" data-i="${i}" placeholder="音響要望" value="${(item.onkyo||'').replace(/"/g,'&quot;')}" title="音響要望（編集可）">` : '';
       const lightHtml = (item.type==='song'||item.type==='mc') ? `
@@ -1733,7 +1733,7 @@ document.getElementById('genBtn').addEventListener('click', ()=>{
   let n = 1;
   setlist.forEach(item=>{
     if(item.type==='mc'){
-      const mcTitle = item.remark ? `【MC】（${escapeHtml(item.remark)}）` : '【MC】';
+      const mcTitle = '【MC】';
       rows += `
         <tr>
           <td class="num">${n}</td>
@@ -1742,7 +1742,7 @@ document.getElementById('genBtn').addEventListener('click', ()=>{
           <td>${toMMSS(item.time)}</td>
           <td class="onkyo">${escapeHtml(item.onkyo||'')}</td>
           <td class="light">${escapeHtml(item.light||'')}</td>
-          <td class="remark"></td>
+          <td class="remark">${escapeHtml(item.remark||'')}</td>
         </tr>`;
     } else {
       const trackLabel = isCd && item.track ? `【TR.${escapeHtml(item.track)}】` : '';
@@ -1890,7 +1890,7 @@ window.addEventListener('beforeprint', function(){ autoFitTableText(); fitOnePag
         if(base.endsWith('【ショート】')){ ver=(ver?ver+' / ':'')+'ショート'; base=base.slice(0,-6); }
         out.push({kind:'song', ver, title: base + (item.kikkake ? '（'+item.kikkake+'）' : ''), note: item.remark || ''});
       } else if(item.type==='mc'){
-        out.push({kind:'mc', ver:'', title: 'MC' + (item.remark ? '（'+item.remark+'）' : ''), note:''});
+        out.push({kind:'mc', ver:'', title: 'MC', note: item.remark || ''});
       }
     });
     if(useExitMC) out.push({kind:'mc', ver:'', title:'退場MC', note:''});
@@ -2008,8 +2008,8 @@ window.addEventListener('beforeprint', function(){ autoFitTableText(); fitOnePag
       const note = item.remark ? `<span class="kanpe-note">　${escapeHtml(item.remark)}</span>` : '';
       rows += `<div class="kanpe-row kanpe-song">${verHtml}${escapeHtml(base)}${escapeHtml(kik)}${note}</div>`;
     } else if(item.type==='mc'){
-      const memo = item.remark ? `（${item.remark}）` : '';
-      rows += `<div class="kanpe-row kanpe-mc">MC${escapeHtml(memo)}</div>`;
+      const mnote = item.remark ? `<span class="kanpe-note">　${escapeHtml(item.remark)}</span>` : '';
+      rows += `<div class="kanpe-row kanpe-mc">MC${mnote}</div>`;
     }
   });
   if(useExitMC) rows += `<div class="kanpe-row kanpe-mc">退場MC</div>`;
