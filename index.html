@@ -1966,7 +1966,8 @@ function pdfFileTitle(){
     .replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
   return (d + ev + 'セットリスト').replace(/&/g, '&amp;');
 }
-document.getElementById('printBtn').addEventListener('click', ()=>{
+document.getElementById('printBtn').addEventListener('click', ()=>{ try{ printDoc(); }catch(err){ alert('PDF出力でエラーが発生しました。\n' + (err && err.message ? err.message : err) + '\n\nこのメッセージを制作担当に伝えてください。'); } });
+function printDoc(){
   const content = document.getElementById('outputWrap').innerHTML;
   if(!content.trim()){ return; }
   const styles = Array.from(document.querySelectorAll('style')).map(s=>s.outerHTML).join('\n');
@@ -2021,7 +2022,7 @@ document.getElementById('printBtn').addEventListener('click', ()=>{
   win.onload = runAndPrint;
   // onloadが発火しないケースに備えた保険
   setTimeout(runAndPrint, 700);
-});
+}
 
 
 document.getElementById('textGenBtn').addEventListener('click', ()=>{
