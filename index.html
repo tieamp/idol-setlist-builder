@@ -547,7 +547,7 @@ MC
   <!-- 楽曲・設定エディター -->
   <div class="panel" id="dbEditorPanel" style="display:none;">
     <h2 style="margin-top:0;">⚙ 楽曲エディター</h2>
-    <p style="color:var(--text-dim);font-size:12px;margin-bottom:12px;">変更は自動でこのブラウザに保存されます。他の人・別の端末と同じ設定を使うときは「設定ファイルを書き出し」→相手が「読み込み」。グループ名・ロゴ・マイク画像・初期値は上の「⚙ グループ設定」で変更できます。</p>
+    <p style="color:var(--text-dim);font-size:12px;margin-bottom:12px;">変更は自動でこのブラウザに保存されます。他の人・別の端末と同じ設定を使うときは「設定ファイルを書き出し」→相手が「読み込み」。グループ名・ロゴ・マイク画像・初期値は上の「⚙ グループ設定」で変更できます（マイク番号画像は、設定内の「メンバー」欄で個別に入力しても自動作成されます）。</p>
     <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
       <button class="btn" id="dbAddSongBtn">＋ 曲を追加</button>
       <button class="btn secondary" id="dbBulkBtn">📋 曲をまとめて追加/初期設定</button>
@@ -635,6 +635,7 @@ MC
       </div>
       <div>
         <label class="mlabel">🎤 マイク番号画像（任意・メンバー名とマイク番号が入った横長画像）</label>
+        <div style="font-size:11px;color:var(--accent);margin:2px 0 4px;">💡 画像を用意しなくても、下の「👥 メンバー」にアー写・マイク番号・カラーを入れると、自動で作成されます（個別に設定できます）。</div>
         <input type="file" id="sMicFile" accept="image/*" style="font-size:12px;">
         <div id="sMicPreview" style="margin-top:6px;"></div>
       </div>
