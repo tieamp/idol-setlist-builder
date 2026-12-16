@@ -2494,7 +2494,7 @@ function importProfileFile(file){
 /* ===== チーム共有（Google Apps Script経由） =====
    SYNC_URL にデプロイしたウェブアプリのURLを入れると有効になる。
    合言葉→SHA-256でキー化。キーを知る人だけが同じグループデータを読み書きできる。 */
-const SYNC_URL = '';
+const SYNC_URL = 'https://script.google.com/macros/s/AKfycbwahc6s8KlIqWzDu_aKNL5OXAvPubPLjWzi9P-FGxsBkQj5zHs9EfY9vqeXZC6sLRPn/exec';
 async function shareKeyOf(pass){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('isb1:' + pass));
   return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
