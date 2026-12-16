@@ -345,7 +345,9 @@
     border-top:2px solid #111; padding-top:10px;
   }
   .doc-footer-spacer{ width:1px; }
-  .doc-thanks{ font-size:16px; font-weight:800; text-align:center; }
+  .doc-thanks{ font-size:16px; font-weight:800; text-align:center; line-height:1.4; grid-column:2; }
+  .doc-footer-spacer{ grid-column:1; }
+  .doc-logo-img{ grid-column:3; }
   .doc-logo-img{ height:46px; width:auto; justify-self:end; }
 
   .setlist-doc, .setlist-doc *{
@@ -618,8 +620,8 @@ MC
     <label class="mblock">音響・照明への要望（初期値・任意）
       <textarea id="sRequest" style="min-height:48px;"></textarea>
     </label>
-    <label>セットリスト下部の一言（PDFの右下に表示）
-      <input id="sFooter" type="text" placeholder="よろしくお願いいたします！" style="margin-top:4px;">
+    <label>セットリスト下部の一言（PDFの下中央に表示・Enterで改行できます）
+      <textarea id="sFooter" placeholder="よろしくお願いいたします！" style="margin-top:4px;min-height:48px;"></textarea>
     </label>
     <div class="mgrid">
       <div>
@@ -1816,7 +1818,7 @@ document.getElementById('genBtn').addEventListener('click', ()=>{
     </div>
     <div class="doc-footer">
       <div class="doc-footer-spacer"></div>
-      <div class="doc-thanks">${escapeHtml(FOOTER_MSG)}</div>
+      <div class="doc-thanks">${escapeHtml(FOOTER_MSG).replace(/\r?\n/g,"<br>")}</div>
       ${LOGO_IMG ? `<img class="doc-logo-img" src="${LOGO_IMG}" alt="${escapeHtml(GROUP_NAME)}">` : ""}
     </div>
   </div>`;
