@@ -634,6 +634,18 @@ MC
       </div>
     </div>
     <div class="mblock">
+      <label class="mlabel">👥 メンバー（アー写・マイク番号・カラーから、マイク番号画像を自動で作ります）</label>
+      <div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;">行の順番がマイク番号になります。ここに入力すると、上の「マイク番号画像」の代わりに自動作成した画像が使われます。</div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead><tr style="color:var(--text-dim);text-align:left;"><th style="width:34px;">番号</th><th>名前</th><th style="width:60px;">カラー</th><th style="width:80px;">カラー名</th><th style="width:170px;">アー写</th><th style="width:30px;"></th></tr></thead>
+          <tbody id="sMemberBody"></tbody>
+        </table>
+      </div>
+      <button type="button" class="btn secondary" id="sMemberAddBtn" style="margin-top:6px;">＋ メンバーを追加</button>
+      <div id="sMemberPreview" style="margin-top:8px;"></div>
+    </div>
+    <div class="mblock">
       <label class="mlabel">楽曲リスト</label>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:12px;">
@@ -2370,6 +2382,9 @@ function openSetup(mode){
   _setupLogo = null; _setupMic = null;
   const edit = mode === 'edit' && STORE.profiles[CUR];
   const p = edit ? STORE.profiles[CUR] : {};
+  _setupMembers = (p.members || []).map(m=>({...m}));
+  renderMemberRows();
+  document.getElementById('sMemberPreview').innerHTML = '';
   document.getElementById('setupTitle').textContent = edit ? '⚙ グループ設定' : '＋ 新しいグループを登録';
   document.getElementById('sGroupName').value = p.name || '';
   document.getElementById('sAccent').value = p.accent || '#ff4f8b';
@@ -2416,6 +2431,7 @@ function saveSetup(){
   p.footerMsg = document.getElementById('sFooter').value;
   if(_setupLogo !== null) p.logoImage = _setupLogo || undefined;
   if(_setupMic !== null) p.micImage = _setupMic || undefined;
+  p.members = _setupMembers.filter(m=> m.name || m.photo).map(m=>({...m}));
   if(edit) snapshotProfile();   // 編集中の曲データを先に退避
   if(parsed.songs.length){
     const mode = edit ? document.querySelector('input[name="sSongsMode"]:checked').value : 'replace';
@@ -2454,6 +2470,102 @@ document.getElementById('sMicFile').addEventListener('change', e=>{
   const f = e.target.files[0]; if(!f) return;
   resizeImageToDataUrl(f, 1800, 600, 0.85, url=>{ _setupMic = url; previewImg(document.getElementById('sMicPreview'), url); });
 });
+
+/* ===== メンバー入力 → マイク番号画像の自動作成 ===== */
+let _setupMembers = [];
+const _photoCache = new Map();
+function circled(n){ return n <= 20 ? String.fromCharCode(0x2460 + n - 1) : String(n); }
+function loadImg(src){
+  if(!src) return Promise.resolve(null);
+  if(_photoCache.has(src)) return _photoCache.get(src);
+  const pr = new Promise(res=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = ()=>res(null); i.src = src; });
+  _photoCache.set(src, pr); return pr;
+}
+function renderMemberRows(){
+  const body = document.getElementById('sMemberBody'); if(!body) return;
+  body.innerHTML = '';
+  _setupMembers.forEach((m, i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td style="font-weight:700;">'+circled(i+1)+'</td>'
+      +'<td><input type="text" class="m-name" style="margin-top:0;"></td>'
+      +'<td><input type="color" class="m-color" style="margin-top:0;height:30px;padding:0;width:48px;"></td>'
+      +'<td><input type="text" class="m-cname" placeholder="青" style="margin-top:0;"></td>'
+      +'<td><input type="file" class="m-photo" accept="image/*" style="font-size:11px;max-width:120px;"> <img class="m-thumb" style="height:28px;width:28px;object-fit:cover;border-radius:3px;vertical-align:middle;display:none;"></td>'
+      +'<td><button type="button" class="db-del m-del" title="削除">×</button></td>';
+    tr.querySelector('.m-name').value = m.name || '';
+    tr.querySelector('.m-color').value = m.color || '#ff4f8b';
+    tr.querySelector('.m-cname').value = m.colorName || '';
+    const th = tr.querySelector('.m-thumb'); if(m.photo){ th.src = m.photo; th.style.display = ''; }
+    tr.querySelector('.m-name').addEventListener('input', e=>{ m.name = e.target.value; scheduleMicGen(); });
+    tr.querySelector('.m-color').addEventListener('input', e=>{ m.color = e.target.value; scheduleMicGen(); });
+    tr.querySelector('.m-cname').addEventListener('input', e=>{ m.colorName = e.target.value; scheduleMicGen(); });
+    tr.querySelector('.m-photo').addEventListener('change', e=>{
+      const f = e.target.files[0]; if(!f) return;
+      resizeImageToDataUrl(f, 420, 420, 0.85, url=>{ m.photo = url; th.src = url; th.style.display = ''; scheduleMicGen(); });
+    });
+    tr.querySelector('.m-del').addEventListener('click', ()=>{ _setupMembers.splice(i,1); renderMemberRows(); scheduleMicGen(); });
+    body.appendChild(tr);
+  });
+}
+async function buildMicImage(members){
+  const list = members.filter(m=> m.name || m.photo);
+  if(!list.length) return '';
+  const W = 1800, cols = Math.min(list.length, 6), rows = Math.ceil(list.length / cols);
+  const gap = 40, pad = 50;
+  const cardW = Math.floor((W - pad*2 - gap*(cols-1)) / cols);
+  const photoS = Math.min(cardW, 300);
+  const labelH = 96, rowH = photoS + 22 + labelH + 30;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = pad + rowH * rows;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for(let k = 0; k < list.length; k++){
+    const m = list[k], r = Math.floor(k / cols), c = k % cols;
+    const inRow = Math.min(cols, list.length - r*cols);
+    const rowW = inRow*cardW + gap*(inRow-1);
+    const x0 = Math.round((W - rowW)/2) + c*(cardW+gap) + Math.round((cardW - photoS)/2);
+    const y0 = pad/2 + r*rowH;
+    const col = m.color || '#cccccc';
+    const img = await loadImg(m.photo);
+    // 写真（正方形・中央上寄りでトリミング）
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, photoS, photoS); ctx.clip();
+    if(img){
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side)/2, sy = (img.height - side)*0.15;
+      ctx.drawImage(img, sx, sy, side, side, x0, y0, photoS, photoS);
+    } else {
+      ctx.fillStyle = col; ctx.fillRect(x0, y0, photoS, photoS);
+      ctx.fillStyle = '#fff'; ctx.font = '700 '+Math.round(photoS*0.45)+'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText((m.name||'?').charAt(0), x0+photoS/2, y0+photoS/2);
+    }
+    ctx.restore();
+    // メンバーカラーの枠とバー
+    ctx.strokeStyle = col; ctx.lineWidth = 12; ctx.strokeRect(x0+6, y0+6, photoS-12, photoS-12);
+    ctx.fillStyle = col; ctx.fillRect(x0, y0 + photoS + 8, photoS, 14);
+    // ①名前/カラー名
+    let label = circled(k+1) + (m.name || '') + (m.colorName ? '/' + m.colorName : '');
+    let fs = 54; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#111';
+    do { ctx.font = '900 '+fs+'px "Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",sans-serif'; fs -= 2; } while(ctx.measureText(label).width > cardW + gap - 6 && fs > 22);
+    ctx.fillText(label, x0 + photoS/2, y0 + photoS + 34);
+  }
+  return canvas.toDataURL('image/jpeg', 0.88);
+}
+let _micGenTimer = null;
+function scheduleMicGen(){
+  clearTimeout(_micGenTimer);
+  _micGenTimer = setTimeout(async ()=>{
+    const url = await buildMicImage(_setupMembers);
+    const el = document.getElementById('sMemberPreview');
+    if(url){
+      _setupMic = url;
+      previewImg(document.getElementById('sMicPreview'), url);
+      el.innerHTML = '<img src="'+url+'" style="max-width:100%;border:1px solid var(--line);border-radius:4px;background:#fff;">';
+    } else el.innerHTML = '';
+  }, 300);
+}
+document.getElementById('sMemberAddBtn').addEventListener('click', ()=>{
+  _setupMembers.push({name:'', color:'#ff4f8b', colorName:'', photo:''}); renderMemberRows(); scheduleMicGen();
+});
 document.getElementById('newGroupBtn').addEventListener('click', ()=> openSetup('create'));
 document.getElementById('editGroupBtn').addEventListener('click', ()=> openSetup('edit'));
 document.getElementById('profileSel').addEventListener('change', e=>{
@@ -2485,7 +2597,7 @@ function importProfileFile(file){
       STORE.profiles[id] = {
         id, created: Date.now(),
         name: src.name || '(名称未設定)', accent: src.accent, micCount: src.micCount,
-        defaultOutput: src.defaultOutput, defaultJack: src.defaultJack, defaultRequest: src.defaultRequest, footerMsg: src.footerMsg,
+        defaultOutput: src.defaultOutput, defaultJack: src.defaultJack, defaultRequest: src.defaultRequest, footerMsg: src.footerMsg, members: src.members,
         logoImage: src.logoImage, micImage: src.micImage,
         songs: Array.isArray(src.songs) ? src.songs : [], henkyoku: src.henkyoku || [],
         zeroProb: src.zeroProb || [], priorityBase: src.priorityBase || []
@@ -2513,7 +2625,7 @@ async function syncCall(payload){
   if(!j.ok) throw new Error(j.error || '通信エラー');
   return j;
 }
-const SHARE_FIELDS = ['name','accent','micCount','defaultOutput','defaultJack','defaultRequest','footerMsg','logoImage','micImage','songs','henkyoku','zeroProb','priorityBase'];
+const SHARE_FIELDS = ['name','accent','micCount','defaultOutput','defaultJack','defaultRequest','footerMsg','members','logoImage','micImage','songs','henkyoku','zeroProb','priorityBase'];
 function profilePayload(p){ const o = {}; SHARE_FIELDS.forEach(k=>{ o[k] = p[k]; }); return o; }
 function setShareStatus(t, bad){
   const el = document.getElementById('shareStatus'); if(!el) return;
