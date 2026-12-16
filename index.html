@@ -618,6 +618,9 @@ MC
     <label class="mblock">音響・照明への要望（初期値・任意）
       <textarea id="sRequest" style="min-height:48px;"></textarea>
     </label>
+    <label>セットリスト下部の一言（PDFの右下に表示）
+      <input id="sFooter" type="text" placeholder="よろしくお願いいたします！" style="margin-top:4px;">
+    </label>
     <div class="mgrid">
       <div>
         <label class="mlabel">🖼 グループロゴ画像（任意・セトリ右下に表示）</label>
@@ -696,6 +699,8 @@ MC
 let LOGO_IMG = "";
 let MIC_IMG = "";
 let GROUP_NAME = "";
+const FOOTER_DEFAULT = "よろしくお願いいたします！";
+let FOOTER_MSG = FOOTER_DEFAULT;
 const DB = [];
 // 優先表示したい曲のベース名（任意・設定ファイルJSONの priorityBase で指定）
 const PRIORITY_BASE = [];
@@ -1799,7 +1804,7 @@ document.getElementById('genBtn').addEventListener('click', ()=>{
     </div>
     <div class="doc-footer">
       <div class="doc-footer-spacer"></div>
-      <div class="doc-thanks">宜しくお願い致します！</div>
+      <div class="doc-thanks">${escapeHtml(FOOTER_MSG)}</div>
       ${LOGO_IMG ? `<img class="doc-logo-img" src="${LOGO_IMG}" alt="${escapeHtml(GROUP_NAME)}">` : ""}
     </div>
   </div>`;
@@ -2260,6 +2265,7 @@ function applyProfile(id, opts){
   if(!p) return;
   CUR = id; STORE.current = id;
   GROUP_NAME = p.name || '';
+  FOOTER_MSG = (p.footerMsg === undefined || p.footerMsg === null) ? FOOTER_DEFAULT : p.footerMsg;
   LOGO_IMG = p.logoImage || '';
   MIC_IMG = p.micImage || '';
   DB.splice(0, DB.length, ...(p.songs || []).map(s=>({...s})));
@@ -2371,6 +2377,7 @@ function openSetup(mode){
   document.getElementById('sOutput').value = p.defaultOutput || 'PC';
   document.getElementById('sJack').value = p.defaultJack === undefined ? 'キャノン' : p.defaultJack;
   document.getElementById('sRequest').value = p.defaultRequest || '';
+  document.getElementById('sFooter').value = (p.footerMsg === undefined || p.footerMsg === null) ? FOOTER_DEFAULT : p.footerMsg;
   renderSongRows(edit ? 3 : 5);
   document.getElementById('sLogoFile').value = '';
   document.getElementById('sMicFile').value = '';
@@ -2406,6 +2413,7 @@ function saveSetup(){
   p.defaultOutput = document.getElementById('sOutput').value;
   p.defaultJack = document.getElementById('sJack').value;
   p.defaultRequest = document.getElementById('sRequest').value;
+  p.footerMsg = document.getElementById('sFooter').value;
   if(_setupLogo !== null) p.logoImage = _setupLogo || undefined;
   if(_setupMic !== null) p.micImage = _setupMic || undefined;
   if(edit) snapshotProfile();   // 編集中の曲データを先に退避
@@ -2477,7 +2485,7 @@ function importProfileFile(file){
       STORE.profiles[id] = {
         id, created: Date.now(),
         name: src.name || '(名称未設定)', accent: src.accent, micCount: src.micCount,
-        defaultOutput: src.defaultOutput, defaultJack: src.defaultJack, defaultRequest: src.defaultRequest,
+        defaultOutput: src.defaultOutput, defaultJack: src.defaultJack, defaultRequest: src.defaultRequest, footerMsg: src.footerMsg,
         logoImage: src.logoImage, micImage: src.micImage,
         songs: Array.isArray(src.songs) ? src.songs : [], henkyoku: src.henkyoku || [],
         zeroProb: src.zeroProb || [], priorityBase: src.priorityBase || []
@@ -2505,7 +2513,7 @@ async function syncCall(payload){
   if(!j.ok) throw new Error(j.error || '通信エラー');
   return j;
 }
-const SHARE_FIELDS = ['name','accent','micCount','defaultOutput','defaultJack','defaultRequest','logoImage','micImage','songs','henkyoku','zeroProb','priorityBase'];
+const SHARE_FIELDS = ['name','accent','micCount','defaultOutput','defaultJack','defaultRequest','footerMsg','logoImage','micImage','songs','henkyoku','zeroProb','priorityBase'];
 function profilePayload(p){ const o = {}; SHARE_FIELDS.forEach(k=>{ o[k] = p[k]; }); return o; }
 function setShareStatus(t, bad){
   const el = document.getElementById('shareStatus'); if(!el) return;
