@@ -550,7 +550,7 @@ MC
     <p style="color:var(--text-dim);font-size:12px;margin-bottom:12px;">変更は自動でこのブラウザに保存されます。他の人・別の端末と同じ設定を使うときは「設定ファイルを書き出し」→相手が「読み込み」。グループ名・ロゴ・マイク画像・初期値は上の「⚙ グループ設定」で変更できます。</p>
     <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
       <button class="btn" id="dbAddSongBtn">＋ 曲を追加</button>
-      <button class="btn secondary" id="dbBulkBtn">📋 曲をまとめて追加</button>
+      <button class="btn secondary" id="dbBulkBtn">📋 曲をまとめて追加/初期設定</button>
       <button class="btn secondary" id="dbSaveBtn">💾 保存</button>
       <button class="btn secondary" id="dbExportJsonBtn">⬇ 設定ファイルを書き出し</button>
       <button class="btn secondary" id="dbImportJsonBtn">⬆ 設定ファイルを読み込み</button>
@@ -2308,6 +2308,8 @@ function applyProfile(id, opts){
   renderDbEditor();
   renderAll();
   persistStore();
+  // 表示中のセットリスト（PDF用の出力）にも、名前・ロゴ・マイク画像・一言の変更を即反映
+  if(opts.keepSetlist && document.querySelector('#outputWrap .setlist-doc')){ try{ document.getElementById('genBtn').click(); }catch(e){} }
   if(typeof renderShareBox==='function'){ renderShareBox(); if(!opts.noPull) setTimeout(()=>pullNow(),0); }
 }
 
@@ -2456,7 +2458,7 @@ function saveSetup(){
     renderDbEditor();
   } else if(!p.songs.length){
     document.getElementById('dbEditorPanel').style.display = 'block';
-    flashSaved('曲がまだ登録されていません。「＋ 曲を追加」か、「📋 曲をまとめて追加」から登録してください');
+    flashSaved('曲がまだ登録されていません。「＋ 曲を追加」か、「📋 曲をまとめて追加/初期設定」から登録してください');
   } else {
     flashSaved('✓ グループ設定を保存しました');
   }
