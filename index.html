@@ -638,7 +638,7 @@ MC
       <div style="font-size:11px;color:var(--text-dim);margin-bottom:6px;">行の順番がマイク番号になります。ここに入力すると、上の「マイク番号画像」の代わりに自動作成した画像が使われます。</div>
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:12px;">
-          <thead><tr style="color:var(--text-dim);text-align:left;"><th style="width:34px;">番号</th><th>名前</th><th style="width:60px;">カラー</th><th style="width:80px;">カラー名</th><th style="width:170px;">アー写</th><th style="width:30px;"></th></tr></thead>
+          <thead><tr style="color:var(--text-dim);text-align:left;"><th style="width:34px;">番号</th><th>名前</th><th style="width:230px;">カラー（候補／自由／グラデ）</th><th style="width:80px;">カラー名</th><th style="width:170px;">アー写</th><th style="width:30px;"></th></tr></thead>
           <tbody id="sMemberBody"></tbody>
         </table>
       </div>
@@ -2473,6 +2473,16 @@ document.getElementById('sMicFile').addEventListener('change', e=>{
 
 /* ===== メンバー入力 → マイク番号画像の自動作成 ===== */
 let _setupMembers = [];
+const COLOR_PRESETS = [
+  {n:'青',c:'#2f8cff'},{n:'水色',c:'#4fd1ff'},{n:'緑',c:'#2fbf71'},{n:'黄緑',c:'#9bd93a'},{n:'黄',c:'#ffd400'},{n:'橙',c:'#ff8a1f'},
+  {n:'赤',c:'#ff3b3b'},{n:'ピンク',c:'#ff6fae'},{n:'紫',c:'#9b5cf0'},{n:'白',c:'#f2f2f2'},{n:'黒',c:'#222222'},{n:'金',c:'#d4a72c'}
+];
+const GRADIENT_PRESETS = [
+  {n:'ピンク→紫',c:'#ff6fae',c2:'#9b5cf0'},{n:'青→水色',c:'#2f8cff',c2:'#4fd1ff'},{n:'赤→橙',c:'#ff3b3b',c2:'#ff8a1f'},
+  {n:'黄→橙',c:'#ffd400',c2:'#ff8a1f'},{n:'緑→黄緑',c:'#2fbf71',c2:'#9bd93a'},{n:'紫→青',c:'#9b5cf0',c2:'#2f8cff'},
+  {n:'ピンク→橙',c:'#ff6fae',c2:'#ff8a1f'},{n:'水色→緑',c:'#4fd1ff',c2:'#2fbf71'}
+];
+function colorCss(m){ return m.color2 ? 'linear-gradient(135deg,'+m.color+','+m.color2+')' : (m.color || '#ccc'); }
 const _photoCache = new Map();
 function circled(n){ return n <= 20 ? String.fromCharCode(0x2460 + n - 1) : String(n); }
 function loadImg(src){
@@ -2488,16 +2498,43 @@ function renderMemberRows(){
     const tr = document.createElement('tr');
     tr.innerHTML = '<td style="font-weight:700;">'+circled(i+1)+'</td>'
       +'<td><input type="text" class="m-name" style="margin-top:0;"></td>'
-      +'<td><input type="color" class="m-color" style="margin-top:0;height:30px;padding:0;width:48px;"></td>'
+      +'<td><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;">'
+      +'<select class="m-preset" style="margin-top:0;max-width:100px;"><option value="">候補から選ぶ</option>'
+      +'<optgroup label="単色">'+COLOR_PRESETS.map((x,k)=>'<option value="c'+k+'">'+x.n+'</option>').join('')+'</optgroup>'
+      +'<optgroup label="グラデーション">'+GRADIENT_PRESETS.map((x,k)=>'<option value="g'+k+'">'+x.n+'</option>').join('')+'</optgroup></select>'
+      +'<input type="color" class="m-color" title="色1" style="margin-top:0;height:28px;padding:0;width:34px;">'
+      +'<label style="font-size:11px;white-space:nowrap;"><input type="checkbox" class="m-grad" style="width:auto;margin:0 2px 0 0;">グラデ</label>'
+      +'<input type="color" class="m-color2" title="色2" style="margin-top:0;height:28px;padding:0;width:34px;display:none;">'
+      +'<span class="m-swatch" style="display:inline-block;width:34px;height:20px;border-radius:4px;border:1px solid #888;"></span>'
+      +'</div></td>'
       +'<td><input type="text" class="m-cname" placeholder="青" style="margin-top:0;"></td>'
       +'<td><input type="file" class="m-photo" accept="image/*" style="font-size:11px;max-width:120px;"> <img class="m-thumb" style="height:28px;width:28px;object-fit:cover;border-radius:3px;vertical-align:middle;display:none;"></td>'
       +'<td><button type="button" class="db-del m-del" title="削除">×</button></td>';
     tr.querySelector('.m-name').value = m.name || '';
-    tr.querySelector('.m-color').value = m.color || '#ff4f8b';
+    const cEl = tr.querySelector('.m-color'), c2El = tr.querySelector('.m-color2'), gEl = tr.querySelector('.m-grad'),
+          swEl = tr.querySelector('.m-swatch'), prEl = tr.querySelector('.m-preset'), cnEl = tr.querySelector('.m-cname');
+    cEl.value = m.color || '#ff4f8b'; c2El.value = m.color2 || '#9b5cf0'; gEl.checked = !!m.color2;
+    c2El.style.display = m.color2 ? '' : 'none';
+    const refreshSw = ()=>{ swEl.style.background = colorCss(m); };
+    refreshSw();
+    prEl.addEventListener('change', ()=>{
+      const v = prEl.value; if(!v) return;
+      const x = v[0] === 'c' ? COLOR_PRESETS[+v.slice(1)] : GRADIENT_PRESETS[+v.slice(1)];
+      m.color = x.c; cEl.value = x.c;
+      if(v[0] === 'g'){ m.color2 = x.c2; c2El.value = x.c2; gEl.checked = true; c2El.style.display = ''; }
+      else { delete m.color2; gEl.checked = false; c2El.style.display = 'none'; }
+      m.colorName = x.n; cnEl.value = x.n;
+      refreshSw(); scheduleMicGen();
+    });
+    gEl.addEventListener('change', ()=>{
+      if(gEl.checked){ m.color2 = c2El.value; c2El.style.display = ''; } else { delete m.color2; c2El.style.display = 'none'; }
+      refreshSw(); scheduleMicGen();
+    });
+    c2El.addEventListener('input', ()=>{ m.color2 = c2El.value; refreshSw(); scheduleMicGen(); });
     tr.querySelector('.m-cname').value = m.colorName || '';
     const th = tr.querySelector('.m-thumb'); if(m.photo){ th.src = m.photo; th.style.display = ''; }
     tr.querySelector('.m-name').addEventListener('input', e=>{ m.name = e.target.value; scheduleMicGen(); });
-    tr.querySelector('.m-color').addEventListener('input', e=>{ m.color = e.target.value; scheduleMicGen(); });
+    cEl.addEventListener('input', e=>{ m.color = e.target.value; refreshSw(); scheduleMicGen(); });
     tr.querySelector('.m-cname').addEventListener('input', e=>{ m.colorName = e.target.value; scheduleMicGen(); });
     tr.querySelector('.m-photo').addEventListener('change', e=>{
       const f = e.target.files[0]; if(!f) return;
@@ -2525,7 +2562,7 @@ async function buildMicImage(members){
     const rowW = inRow*cardW + gap*(inRow-1);
     const x0 = Math.round((W - rowW)/2) + c*(cardW+gap) + Math.round((cardW - photoS)/2);
     const y0 = pad/2 + r*rowH;
-    const col = m.color || '#cccccc';
+    const col = m.color2 ? (()=>{ const g = ctx.createLinearGradient(x0, y0, x0+photoS, y0+photoS+22); g.addColorStop(0, m.color); g.addColorStop(1, m.color2); return g; })() : (m.color || '#cccccc');
     const img = await loadImg(m.photo);
     // 写真（正方形・中央上寄りでトリミング）
     ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, photoS, photoS); ctx.clip();
